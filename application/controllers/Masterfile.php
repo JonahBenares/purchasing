@@ -38,9 +38,11 @@ class Masterfile extends CI_Controller {
         }
     }*/
     public function index(){
-        
-            $this->load->view('masterfile/login');    
-        
+        if (empty($_SESSION['user_id'])) {
+            $this->load->view('masterfile/login');          
+        } else {
+            redirect('masterfile/dashboard');
+        }
     }
 
     public function loginprocess(){
@@ -77,38 +79,31 @@ class Masterfile extends CI_Controller {
     public function dashboard(){
         $this->load->view('template/header');
         $this->load->view('template/navbar');
-        $count = $this->super_model->count_rows("reminder");
-        if($count!=0){
-            foreach($this->super_model->select_all_order_by("reminder","due_date","ASC") AS $rem){
-                $data['reminder'][] = array(
-                    'reminder_id'=>$rem->reminder_id,
-                    'notes'=>$rem->notes,
-                    'due_date'=>$rem->due_date,
-                    'done'=>$rem->done,
-                    'remind'=>$this->super_model->select_column_where("users","fullname","user_id",$rem->user_id),
-                    'type'=>'manual',
-                    'source'=>''
-                );
-            }
-        } else {
-            $data=array();
+        $data['reminder'] = array();
+        foreach($this->super_model->custom_query("SELECT r.reminder_id, r.notes, r.due_date, r.done, u.fullname FROM reminder r LEFT JOIN users u ON u.user_id = r.user_id ORDER BY r.due_date ASC") AS $rem){
+            $data['reminder'][] = array(
+                'reminder_id' => $rem->reminder_id,
+                'notes' => $rem->notes,
+                'due_date' => $rem->due_date,
+                'done' => $rem->done,
+                'remind' => $rem->fullname,
+                'type' => 'manual',
+                'source' => ''
+            );
         }
 
-        $count = $this->super_model->count_rows("to_do_today");
-        if($count!=0){
-            foreach($this->super_model->select_all_order_by("to_do_today","due_date","ASC") AS $todo){
-                $data['todo'][] = array(
-                    'todo_id'=>$todo->todo_id,
-                    'notes'=>$todo->notes,
-                    'due_date'=>$todo->due_date,
-                    'done'=>$todo->done,
-                    'remind'=>$this->super_model->select_column_where("users","fullname","user_id",$todo->user_id),
-                    'type'=>'manual',
-                    'source'=>''
-                );
-            }
-        } else {
-            $data=array();
+        $data['todo'] = array();
+        foreach($this->super_model->custom_query("SELECT t.todo_id, t.notes, t.due_date, t.done, u.fullname FROM to_do_today t LEFT JOIN users u ON u.user_id = t.user_id ORDER BY t.due_date ASC") AS $todo){
+
+            $data['todo'][] = array(
+                'todo_id' => $todo->todo_id,
+                'notes' => $todo->notes,
+                'due_date' => $todo->due_date,
+                'done' => $todo->done,
+                'remind' => $todo->fullname,
+                'type' => 'manual',
+                'source' => ''
+            );
         }
 
         foreach($this->super_model->select_row_where("po_head", "revised", "1") AS $td){
@@ -217,19 +212,20 @@ class Masterfile extends CI_Controller {
         }
 */
 
-        foreach($this->super_model->custom_query("SELECT ph.pr_id, ph.pr_no, pd.item_description, pd.pr_details_id, pd.date_needed, pd.quantity FROM pr_head ph INNER JOIN pr_details pd ON ph.pr_id = pd.pr_id WHERE saved='1' AND pd.cancelled = '0' AND ph.cancelled = '0'") AS $pr){
+        foreach($this->super_model->custom_query("SELECT ph.pr_id, ph.pr_no, pd.pr_details_id, pd.item_description, pd.date_needed, pd.quantity, 
+            COALESCE(po.po_count, 0) AS po, COALESCE(pq.po_qty, 0) AS po_qty FROM pr_head ph INNER JOIN pr_details pd ON pd.pr_id = ph.pr_id
+            LEFT JOIN (SELECT pr.pr_id, pi.pr_details_id, COUNT(*) AS po_count FROM po_head poh INNER JOIN po_pr pr ON poh.po_id = pr.po_id INNER JOIN
+            po_items pi ON poh.po_id = pi.po_id WHERE poh.cancelled = '0' GROUP BY pr.pr_id, pi.pr_details_id) po ON po.pr_id = ph.pr_id AND 
+            po.pr_details_id = pd.pr_details_id LEFT JOIN (SELECT pi.pr_id, pi.pr_details_id, SUM(pi.quantity) AS po_qty FROM po_head poh INNER JOIN
+            po_items pi ON poh.po_id = pi.po_id WHERE poh.cancelled = '0' GROUP BY pi.pr_id, pi.pr_details_id) pq ON pq.pr_id = ph.pr_id AND 
+            pq.pr_details_id = pd.pr_details_id WHERE ph.saved = '1' AND ph.cancelled = '0' AND pd.cancelled = '0';") AS $pr){
 
             $current_date= date('Y-m-d');
-            $diff= $this-> dateDifference($current_date , $pr->date_needed , $differenceFormat = '%a' );
+            $diff= $this->dateDifference($current_date , $pr->date_needed , $differenceFormat = '%a' );
 
-            $po = $this->super_model->count_custom_query("SELECT ph.po_id FROM po_head ph INNER JOIN po_pr pr ON ph.po_id = pr.po_id INNER JOIN po_items pi ON ph.po_id=pi.po_id WHERE ph.cancelled='0' AND pr.pr_id = '$pr->pr_id' AND pi.pr_details_id = '$pr->pr_details_id'");
-
-            $po_qty = $this->super_model->select_sum_join("quantity","po_head","po_items", "po_head.cancelled='0' AND po_items.pr_id = '$pr->pr_id' AND po_items.pr_details_id = '$pr->pr_details_id'","po_id");
-
-
-            if(($po==0 && ($diff>=1 && $diff<=7)) || ($po_qty !=$pr->quantity && ($diff>=1 && $diff<=7)) ){
-                if($po_qty !=$pr->quantity){
-                    $bal = $pr->quantity-$po_qty;
+            if(($pr->po==0 && ($diff>=1 && $diff<=7)) || ($pr->po_qty !=$pr->quantity && ($diff>=1 && $diff<=7)) ){
+                if($pr->po_qty !=$pr->quantity){
+                    $bal = $pr->quantity-$pr->po_qty;
                     $rem = 'Unserved: '.$bal;
                 }
                 $reminder = 'Process PO for PR No.: '. $pr->pr_no. " - " . $pr->item_description . ", ".$rem;
@@ -246,9 +242,9 @@ class Masterfile extends CI_Controller {
             }
 
 
-            if(($po==0 && $diff<=0) || ($po_qty !=$pr->quantity && $diff<=0) ){
-                if($po_qty !=$pr->quantity){
-                    $bal = $pr->quantity-$po_qty;
+            if(($pr->po==0 && $diff<=0) || ($pr->po_qty !=$pr->quantity && $diff<=0) ){
+                if($pr->po_qty !=$pr->quantity){
+                    $bal = $pr->quantity-$pr->po_qty;
                     $rem = 'Unserved: '.$bal;
                 }
                 $reminder = 'Process PO for PR No.: '. $pr->pr_no. " - " . $pr->item_description . ", ".$rem;
@@ -266,12 +262,12 @@ class Masterfile extends CI_Controller {
         
         }
 
-            foreach($this->super_model->custom_query("SELECT quotation_date, vendor_id, rfq_no, rfq_id FROM rfq_head WHERE saved='1' AND cancelled = '0' AND completed = '0' GROUP BY rfq_id") AS $rfq){
+            foreach($this->super_model->custom_query("SELECT rh.quotation_date, rh.vendor_id, rh.rfq_no, rh.rfq_id, vh.vendor_name FROM rfq_head rh INNER JOIN vendor_head vh ON rh.vendor_id = vh.vendor_id WHERE saved='1' AND cancelled = '0' AND completed = '0' GROUP BY rfq_id") AS $rfq){
 
                 $rfq_diff= $this-> dateDifference($current_date , $rfq->quotation_date , $differenceFormat = '%a' );
 
-                if($po==0 && ($rfq_diff>=1 && $rfq_diff<=7)){
-                    $reminder = 'Follow up RFQ No. '. $rfq->rfq_no. " with " . $this->super_model->select_column_where("vendor_head","vendor_name","vendor_id",$rfq->vendor_id);
+                if($pr->po==0 && ($rfq_diff>=1 && $rfq_diff<=7)){
+                    $reminder = 'Follow up RFQ No. '. $rfq->rfq_no. " with " . $rfq->vendor_name;
                     $due = date('M j, Y', strtotime($rfq->quotation_date));
                     $data['reminder'][]=array(
                         'reminder_id'=>$rfq->rfq_id,
@@ -284,8 +280,8 @@ class Masterfile extends CI_Controller {
                     );
                 }
 
-                 if($po==0 && $rfq_diff<=0){
-                    $reminder = 'Follow up RFQ No. '. $rfq->rfq_no. " with " . $this->super_model->select_column_where("vendor_head","vendor_name","vendor_id",$rfq->vendor_id);
+                 if($pr->po==0 && $rfq_diff<=0){
+                    $reminder = 'Follow up RFQ No. '. $rfq->rfq_no. " with " . $rfq->vendor;
                     $due = date('M j, Y', strtotime($rfq->quotation_date));
                     $data['todo'][]=array(
                         'todo_id'=>$rfq->rfq_id,

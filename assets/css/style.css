@@ -2239,7 +2239,7 @@ li.multipleInput-email {
 }
 .checkbox input[type="checkbox"]:checked + label::after {
     content: "\f00c";
-    font-family: 'FontAwesome';
+    /*font-family: 'FontAwesome';*/
 }
 .checkbox-primary input[type="checkbox"]:checked + label::after {
     color: #ffffff;

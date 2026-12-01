@@ -11,7 +11,7 @@
        <!--  <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/googleapis.css"> -->
         <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/login-css.css">
         <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/bootstrap.min.css">
-        <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/font-awesome.min.css">
+        <!-- <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/font-awesome.min.css"> -->
        <!--  <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/adminpro-custon-icon.css">
         <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/meanmenu.min.css">
         <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/jquery.mCustomScrollbar.min.css"> -->
