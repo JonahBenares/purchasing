@@ -444,6 +444,9 @@ class Pr extends CI_Controller {
                 $date_needed = date('Y-m-d', PHPExcel_Shared_Date::ExcelToPHP($objPHPExcel->getActiveSheet()->getCell('J'.$x)->getValue()));
                 $wh_stock = trim($objPHPExcel->getActiveSheet()->getCell('I'.$x)->getValue());
                 if(!empty($qty)){
+                    if (stripos($part_no, "ALLOCATED") !== false) {
+                        $part_no = '';
+                    }
                     $data_items = array(
                         'pr_id'=>$pr_id,
                         'item_description'=>$description,
