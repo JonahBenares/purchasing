@@ -281,7 +281,7 @@ class Masterfile extends CI_Controller {
                 }
 
                  if($pr->po==0 && $rfq_diff<=0){
-                    $reminder = 'Follow up RFQ No. '. $rfq->rfq_no. " with " . $rfq->vendor;
+                    $reminder = 'Follow up RFQ No. '. $rfq->rfq_no. " with " . $rfq->vendor_name;
                     $due = date('M j, Y', strtotime($rfq->quotation_date));
                     $data['todo'][]=array(
                         'todo_id'=>$rfq->rfq_id,
