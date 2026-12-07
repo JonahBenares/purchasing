@@ -34,8 +34,16 @@ class super_model extends CI_Model
         $this->db->order_by($column, $order);
         $query = $this->db->get($table);
         return $query->result();
-
     }
+
+    public function select_all_order_limit($table, $column, $order, $limit, $offset)
+    {
+        $this->db->limit($limit, $offset);
+        $this->db->order_by($column, $order);
+        $query = $this->db->get($table);
+        return $query->result();
+    }
+
 
     public function select_row_where($table, $whr_clm, $whr_val)
     {

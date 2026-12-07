@@ -27,13 +27,77 @@ class Items extends CI_Controller {
 
 	}
 
-	public function item_list(){
+    public function item_list(){
         $this->load->view('template/header');
         $this->load->view('template/navbar');
-        $data['item'] = $this->super_model->select_all_order_by('item', 'item_name', 'ASC');
         $data['unit'] = $this->super_model->select_all_order_by('unit', 'unit_name', 'ASC');
         $this->load->view('items/item_list',$data);
         $this->load->view('template/footer');
+    }
+
+    public function item_list_data(){
+
+        $limit = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+
+        $search = trim($this->input->get('search', TRUE));
+
+        $sort = $this->input->get('sort', TRUE);
+        $order = $this->input->get('order', TRUE);
+
+        if ($limit <= 0) {
+            $limit = 20;
+        }
+        if ($offset < 0) {
+            $offset = 0;
+        }
+
+        $allowed_sort = array(
+            'item_name',
+            'item_specs',
+            'brand_name',
+            'part_no'
+        );
+
+        if (!in_array($sort, $allowed_sort)) {
+            $sort = 'item_name';
+        }
+
+        if (strtolower($order) != 'desc') {
+            $order = 'ASC';
+        } else {
+            $order = 'DESC';
+        }
+
+        $where = "WHERE (item_specs NOT IN ('No Available', 'N/A') OR item_specs IS NULL)";
+
+        if ($search != '') {
+            $search = $this->db->escape_like_str($search);
+
+            $where .= " AND (
+                item_name LIKE '%$search%'
+                OR item_specs LIKE '%$search%'
+                OR brand_name LIKE '%$search%'
+                OR part_no LIKE '%$search%'
+            )";
+        }
+
+        $item = $this->super_model->custom_query(
+            "SELECT * FROM item $where
+            ORDER BY $sort $order
+            LIMIT $limit OFFSET $offset"
+        );
+
+        $total = $this->super_model->custom_query(
+            "SELECT COUNT(*) AS total FROM item $where"
+        );
+
+        $total = $total[0]->total;
+
+        echo json_encode(array(
+            'total' => $total,
+            'rows' => $item
+        ));
     }
 
     public function insert_item(){

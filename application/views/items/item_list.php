@@ -96,18 +96,36 @@
                                         <option value="selected">Export Selected</option>
                                     </select>
                                 </div>
-                                <table id="table" data-toggle="table" data-pagination="true" data-search="true" data-show-columns="true" data-show-pagination-switch="true" data-show-refresh="true" data-key-events="true" data-show-toggle="true" data-resizable="true" data-cookie="true" data-cookie-id-table="saveId" data-show-export="true" data-click-to-select="true" data-toolbar="#toolbar">
+                                <table id="table"
+                                    data-toggle="table"
+                                    data-toolbar="#toolbar"
+                                    data-url="<?php echo base_url(); ?>items/item_list_data"
+                                    data-side-pagination="server"
+                                    data-pagination="true"
+                                    data-page-size="20"
+                                    data-page-list="[20, 50, 100]"
+                                    data-search="true"
+                                    data-sort-name="item_name"
+                                    data-show-refresh="true"
+                                    data-show-columns="true"
+                                    data-show-pagination-switch="true"
+                                    data-key-events="true"
+                                    data-show-toggle="true"  
+                                    data-cookie="true" 
+                                    data-cookie-id-table="saveId" 
+                                    data-show-export="true" 
+                                    data-click-to-select="true">
                                     <thead>
                                         <tr>
-                                            <th data-checkbox="true"></th>
-                                            <th>Item Description</th>
-                                            <th>Specification</th>
-                                            <th>Brand</th>
-                                            <th>Part No</th>
-                                            <th><center>Action</center></th>
+                                            <th data-checkbox="true" data-sortable="false" data-width="3%"></th>
+                                            <th data-field="item_name" data-sortable="true" data-width="15%">Item Description</th>
+                                            <th data-field="item_specs" data-sortable="true" data-formatter="specsFormatter" data-width="50%">Specification</th>
+                                            <th data-field="brand_name" data-sortable="true" data-width="10%">Brand</th>
+                                            <th data-field="part_no" data-sortable="true" data-width="15%">Part No</th>
+                                            <th data-field="item_id" data-sortable="false" data-formatter="actionFormatter" data-width="100">Action</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <!-- <tbody>
                                         <?php foreach($item as $i){ ?>
                                         <tr>
                                             <td></td>
@@ -122,14 +140,14 @@
                                                     <a onclick="updateItem('<?php echo base_url(); ?>','<?php echo $i->item_id;?>')" class="btn btn-custon-three btn-info btn-xs">
                                                         <span class="fa fa-pencil"></span>
                                                     </a>
-                                                    <!-- <a href="<?php echo base_url(); ?>index.php/items/delete_item/<?php echo $i->item_id;?>" class="btn btn-custon-three btn-danger btn-xs" onclick="confirmationDelete(this);return false;">
+                                                   <a href="<?php echo base_url(); ?>index.php/items/delete_item/<?php echo $i->item_id;?>" class="btn btn-custon-three btn-danger btn-xs" onclick="confirmationDelete(this);return false;">
                                                         <span class="fa fa-times"></span>
-                                                    </a> -->
+                                                    </a>
                                                 </center>
                                             </td>
                                         </tr> 
                                         <?php } ?>                                       
-                                    </tbody>
+                                    </tbody> -->
                                 </table>
                             </div>
                         </div>
@@ -139,3 +157,41 @@
         </div>
     </div>
     <!-- Data table area End-->
+
+<script>
+var base_url = "<?php echo base_url(); ?>";
+
+// SPECIFICATIONS COLUMN
+function specsFormatter(value, row, index) {
+
+    var specs = $('<div>').text(value || '').html();
+    var item_id = JSON.stringify(String(row.item_id));
+
+    return '<a href="javascript:void(0)" class="btn-link txt-primary" ' +
+        'onclick=\'itemDetails(' + JSON.stringify(base_url) + ', ' + item_id + ')\'>' +
+        specs +
+        '</a>';
+}
+
+// ACTION COLUMN
+function actionFormatter(value, row, index) {
+
+    var item_id = JSON.stringify(String(row.item_id));
+
+    return '<center>' +
+
+        '<a onclick=\'updateItem(' + JSON.stringify(base_url) + ', ' + item_id + ')\' ' +
+        'class="btn btn-custon-three btn-info btn-xs">' +
+        '<span class="fa fa-pencil"></span>' +
+        '</a> ' +
+
+        '<a href="' + base_url + 'index.php/items/delete_item/' +
+        encodeURIComponent(row.item_id) + '" ' +
+        'class="btn btn-custon-three btn-danger btn-xs" ' +
+        'onclick="confirmationDelete(this);return false;">' +
+        '<span class="fa fa-times"></span>' +
+        '</a>' +
+
+        '</center>';
+}
+</script>
