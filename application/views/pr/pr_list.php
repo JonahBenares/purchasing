@@ -146,7 +146,7 @@
                                                 <th data-field="urgency" data-sortable="false" data-width="10%" data-halign="center" data-align="center">Urgency Number</th>
                                                 <th data-field="requestor">Requestor</th>
                                                
-                                                <th data-formatter="actionFormatter"><center><span class="fa fa-bars"></span></center></th>
+                                                <th data-formatter="actionFormatter" data-sortable="false" data-width="10%"><center><span class="fa fa-bars"></span></center></th>
                                             </tr>
                                         </thead>
                                         <!-- <tbody> 
