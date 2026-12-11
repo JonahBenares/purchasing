@@ -105,46 +105,75 @@ class Pr extends CI_Controller {
     public function pending_forrfq(){  
         $this->load->view('template/header');
         $this->load->view('template/navbar');
-        //$gr="SELECT pr_id, grouping_id FROM pr_details WHERE ";
         $data['supplier']=$this->super_model->select_all_order_by("vendor_head","vendor_name","ASC");
-        foreach($this->super_model->custom_query("SELECT pr_details_id, pr_id, grouping_id, quantity FROM pr_details WHERE cancelled = '0' GROUP BY pr_id, grouping_id") AS $det){
-            $pr_qty = $this->super_model->select_sum_where("pr_details", "quantity", "cancelled = '0' AND pr_details_id = '$det->pr_details_id' GROUP BY pr_id, grouping_id");
-            $count = $this->super_model->count_custom_query("SELECT pr_id, grouping_id FROM rfq_head WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' GROUP BY pr_id, grouping_id");
-            //echo "**".$det->pr_id . " - ".$det->pr_details_id ."=".$count."<br><br>";
-           //echo "SELECT pr_id, grouping_id FROM rfq_head WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' GROUP BY pr_id, grouping_id";
+        $this->load->view('pr/pending_forrfq',$data);
+        $this->load->view('template/footer');
+    }
 
-            $count_po = $this->super_model->count_custom_query("SELECT po_items_id FROM po_items pi LEFT JOIN po_head ph ON pi.po_id = ph.po_id WHERE pi.pr_details_id = '$det->pr_details_id' AND ph.cancelled = '0'");
-            $po_qty = $this->super_model->select_sum_join("quantity","po_items","po_head", "pr_details_id = '$det->pr_details_id' AND cancelled = '0'","po_id");
-            //echo "pr_details_id = '$det->pr_details_id' AND cancelled = '0'";
+    public function pending_forrfq_data() {
+        //$gr="SELECT pr_id, grouping_id FROM pr_details WHERE ";
+        $limit  = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+        if ($limit <= 0)  $limit = 20;
+        if ($offset < 0)  $offset = 0;
+
+        $search = trim($this->input->get('search', TRUE));
+        $sort   = $this->input->get('sort', TRUE);
+        $order  = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+
+        // only pr_no is sortable; anything else falls back to it
+        $sort_col = 'pd.pr_id';
+
+        $where = "prh.pr_no IS NOT NULL";
+
+        if ($search != '') {
+            $search = trim(str_ireplace(COMPANY, '', $search), '- ');;
+            $where .= " AND (prh.pr_no LIKE '%$search%' OR EXISTS (SELECT 1 FROM pr_details pdi WHERE pdi.pr_id = pd.pr_id AND pdi.grouping_id = pd.grouping_id AND pdi.cancelled = '0' AND pdi.item_description LIKE '%$search%') OR EXISTS (SELECT 1 FROM pr_vendors pv INNER JOIN vendor_head vh ON vh.vendor_id = pv.vendor_id WHERE pv.pr_id = pd.pr_id AND pv.grouping_id = pd.grouping_id AND vh.vendor_name LIKE '%$search%'))";
+        }
+
+        $norfq = array();
+        foreach($this->super_model->custom_query("SELECT prh.pr_no, pd.item_description, pd.pr_id, pd.grouping_id, SUM(pd.quantity) AS pr_qty, (SELECT COUNT(rh.pr_id) FROM rfq_head rh WHERE rh.cancelled = '0' AND rh.pr_id = pd.pr_id AND rh.grouping_id = pd.grouping_id) AS count,COALESCE(SUM(po.count_po), 0) AS count_po, COALESCE(SUM(po.po_qty), 0) AS po_qty FROM pr_details pd LEFT JOIN (SELECT pi.pr_details_id, COUNT(pi.po_items_id) AS count_po, SUM(pi.quantity) AS po_qty FROM po_items pi INNER JOIN po_head ph ON pi. po_id = ph.po_id WHERE ph.cancelled = '0' GROUP BY pi.pr_details_id) po ON po.pr_details_id = pd.pr_details_id INNER JOIN pr_head prh ON prh.pr_id = pd.pr_id AND prh.cancelled = '0' WHERE pd.cancelled = '0' AND $where GROUP BY pd.pr_id, pd.grouping_id, prh.pr_no ORDER BY $sort_col $order, pd.grouping_id ASC") AS $det) {
+           //  $pr_qty = $this->super_model->select_sum_where("pr_details", "quantity", "cancelled = '0' AND pr_details_id = '$det->pr_details_id' GROUP BY pr_id, grouping_id");
+           //  $count = $this->super_model->count_custom_query("SELECT pr_id, grouping_id FROM rfq_head WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' GROUP BY pr_id, grouping_id");
+           //  //echo "**".$det->pr_id . " - ".$det->pr_details_id ."=".$count."<br><br>";
+           // //echo "SELECT pr_id, grouping_id FROM rfq_head WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' GROUP BY pr_id, grouping_id";
+
+           //  $count_po = $this->super_model->count_custom_query("SELECT po_items_id FROM po_items pi LEFT JOIN po_head ph ON pi.po_id = ph.po_id WHERE pi.pr_details_id = '$det->pr_details_id' AND ph.cancelled = '0'");
+           //  $po_qty = $this->super_model->select_sum_join("quantity","po_items","po_head", "pr_details_id = '$det->pr_details_id' AND cancelled = '0'","po_id");
+           //  //echo "pr_details_id = '$det->pr_details_id' AND cancelled = '0'";
      
             //echo $det->pr_details_id . ", ". $count. ", ". $count_po.", ". $pr_qty  ."=". $po_qty . "<br>";
-            if($count==0 || $count_po==0 || ($pr_qty > $po_qty)){
+            if($det->count==0 || $det->count_po==0 || ($det->pr_qty > $det->po_qty)){
                 //foreach($this->super_model->custom_query("SELECT pr_id, grouping_id FROM rfq_head WHERE cancelled = '0' AND pr_id != '$det->pr_id' AND grouping_id != '$det->grouping_id' GROUP BY pr_id, grouping_id") AS $rfq){
                     //echo "**".$it->pr_details_id . "<br>";
                     $norfq[] = array(
                         'pr_id'=>$det->pr_id,
-                       
+                        'pr_no'=>$det->pr_no,
                         'grouping_id'=>$det->grouping_id
                     );
                 //}
             }
         }
+
+        $total = count($norfq);
+        $norfq = array_slice($norfq, $offset, $limit);
+
         //print_r($norfq);
         if(!empty($norfq)){
             foreach($norfq AS $key){
                 $it='';
                 $ven='';
 
-                foreach($this->super_model->select_custom_where("pr_details", "pr_id = '$key[pr_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0'") AS $items){
-                     $pr_qty = $this->super_model->select_column_custom_where("pr_details", "quantity", "pr_id = '$key[pr_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0' AND pr_details_id = '$items->pr_details_id'");
+                foreach($this->super_model->custom_query("SELECT pd.pr_details_id, pd.pr_id, pd.grouping_id, pd.item_description, pd.quantity AS pr_qty, (SELECT COUNT(*) FROM rfq_head rh INNER JOIN rfq_details rd ON rh.rfq_id = rd.rfq_id WHERE rh.cancelled = '0' AND rh.pr_id = pd.pr_id AND rh.grouping_id = pd.grouping_id AND rd.pr_details_id = pd.pr_details_id) AS count_rfq, COALESCE(po.po_qty, 0) AS po_qty FROM pr_details pd LEFT JOIN (SELECT pi.pr_details_id, SUM(pi.quantity) AS po_qty FROM po_items pi INNER JOIN po_head ph ON pi.po_id = ph.po_id WHERE ph.cancelled = '0' GROUP BY pi.pr_details_id) po ON po.pr_details_id = pd.pr_details_id WHERE pd.pr_id = '$key[pr_id]' AND pd.grouping_id = '$key[grouping_id]' AND pd.cancelled = '0'") AS $items){
+                    //  $pr_qty = $this->super_model->select_column_custom_where("pr_details", "quantity", "pr_id = '$key[pr_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0' AND pr_details_id = '$items->pr_details_id'");
                    
-                    $count_rfq = $this->super_model->count_custom_query("SELECT pr_id, grouping_id FROM rfq_head INNER JOIN rfq_details ON rfq_head.rfq_id = rfq_details.rfq_id WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' AND pr_details_id = '$items->pr_details_id'");
-                    //echo "SELECT pr_id, grouping_id FROM rfq_head INNER JOIN rfq_details ON rfq_head.rfq_id = rfq_details.rfq_id WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' AND pr_details_id = '$items->pr_details_id'<br>";
-                    $count_po1 = $this->super_model->count_custom_query("SELECT * FROM po_items pi LEFT JOIN po_head ph ON pi.po_id = ph.po_id WHERE pi.pr_details_id = '$items->pr_details_id' AND ph.cancelled = '0'");
-                     $po_qty = $this->super_model->select_sum_join("quantity","po_items","po_head", "pr_details_id = '$items->pr_details_id' AND cancelled = '0'","po_id");
+                    // $count_rfq = $this->super_model->count_custom_query("SELECT pr_id, grouping_id FROM rfq_head INNER JOIN rfq_details ON rfq_head.rfq_id = rfq_details.rfq_id WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' AND pr_details_id = '$items->pr_details_id'");
+                    // //echo "SELECT pr_id, grouping_id FROM rfq_head INNER JOIN rfq_details ON rfq_head.rfq_id = rfq_details.rfq_id WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' AND pr_details_id = '$items->pr_details_id'<br>";
+                    // $count_po1 = $this->super_model->count_custom_query("SELECT * FROM po_items pi LEFT JOIN po_head ph ON pi.po_id = ph.po_id WHERE pi.pr_details_id = '$items->pr_details_id' AND ph.cancelled = '0'");
+                    //  $po_qty = $this->super_model->select_sum_join("quantity","po_items","po_head", "pr_details_id = '$items->pr_details_id' AND cancelled = '0'","po_id");
 
                     //echo $items->pr_details_id. "=". $count_rfq ." = ". $count_po1 . ", ".$pr_qty . " " .$po_qty ."<br>";
-                    if($count_rfq==0  || ($pr_qty > $po_qty)){
+                    if($items->count_rfq==0  || ($items->pr_qty > $items->po_qty)){
                      $it .= ' - ' . $items->item_description . "<br>";
                     }
                    
@@ -156,16 +185,27 @@ class Pr extends CI_Controller {
 
                 $data['head'][] = array(
                     'pr_id'=>$key['pr_id'],
-                    'pr_no'=>$this->super_model->select_column_custom_where("pr_head", "pr_no", "pr_id = '$key[pr_id]' AND cancelled = '0'"),
+                    'pr_no'=>$key['pr_no'],
                     'group'=>$key['grouping_id'],
                     'item'=>$it,
                     'vendor'=>$ven
                 );
             }
-        }else {
+        } else {
             $data['head']=array();
         }
 
+        $rows = $data['head'];
+
+        foreach ($rows as &$row) {
+            $row['pr_no'] = htmlspecialchars($row['pr_no']) . "-" . COMPANY;
+        }
+        unset($row);
+
+        echo json_encode(array(
+            'total' => $total,
+            'rows'  => $rows
+        ));
 
        /* if(!empty($vendors)) $vendors = $vendors;
         else $vendors=array();
@@ -176,8 +216,6 @@ class Pr extends CI_Controller {
         //$result = array_diff($vendors, $details);
 
      /*   print_r($result);*/
-        $this->load->view('pr/pending_forrfq',$data);
-        $this->load->view('template/footer');
     }
     
     public function create_reorderpo(){
@@ -724,12 +762,10 @@ class Pr extends CI_Controller {
         ?>
 
            <script>
-                  window.onunload = refreshParent;
-                function refreshParent() {
-                    window.opener.location.reload();
+                if (window.opener && !window.opener.closed) {
+                    window.opener.$('#table').bootstrapTable('refresh');
                 }
                 window.close();
-                
             </script>
         <?php 
     }
