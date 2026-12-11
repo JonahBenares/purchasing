@@ -444,196 +444,7 @@ tr:nth-child(4) td {
 		    		</tr>
 		    		<tr><td class="f13" colspan="20" align="center"><i><small>PROJECT TITLE/DESCRIPTION</small></i></td></tr>		    		
 		    		<tr><td class="f13" colspan="20" align="center"><br></td></tr>	
-		    		<?php } ?>
-		    		<tr>
-		    		
-		    			<td colspan="20">
-		    				<table class="table-bordesred" width="100%">
-		    					<tr>
-		    						<td width="55%" class="f13 p-l-5" align="left"><b>Scope of Work:</b></td>
-		    						<td width="5%" class="f13" align="center"><b>Qty</b></td>
-		    						<td width="5%" class="f13" align="center"><b>UM</b></td>
-		    						<td width="11%" class="f13" align="center"><b>Currency</b></td>
-		    						<td width="12%" class="f13" align="center"><b>Unit Cost</b></td>
-		    						<td width="12%" class="f13" align="center"><b>Total Cost</b></td>
-		    					</tr>
-		    					<tr>
-                                    <td class="f13 p-l-5" align="left"><b><?php echo $h['general_desc']; ?></b></td>
-                                </tr>
-                                <!--ITEMS-->
-		    					<?php
-					    		$gtotal=array();
-					    		$mattotal=array();
-					    		if(!empty($items)){
-					    		foreach($items AS $it){ 
-					    			$gtotal[] = $it->amount;
-					    			$mattotal[] = $it->materials_amount;
-				    			?>
-		    					<tr>
-		    						<td class="f13" style="padding-left: 5px" align="left"><?php echo nl2br($it->offer)."<br><br>"; ?></td>
-		    						<td class="f13" align="center" style="vertical-align:top;"><?php echo number_format($it->delivered_quantity,2); ?></td>
-		    						<td class="f13" align="center" style="vertical-align:top;"><?php echo $it->uom; ?></td>
-		    						<td class="f13" align="center" style="vertical-align:top;"><?php echo $it->currency; ?></td>
-		    						<td class="f13" align="center" style="vertical-align:top;"><?php echo number_format($it->unit_price,4); ?></td>
-		    						<td class="f13" align="right" style="vertical-align:top;"><?php echo number_format($it->amount,4); ?></td>
-		    					</tr>
-		    					<?php } }else { $gtotal=array(); $mattotal=array(); } ?>
-		    					<!--ITEMS-->
-		    					<?php if($materials_offer!='' && $materials_qty!=0){ ?>
-		    					<tr>
-		    						<td width="55%" class="f13 p-l-5" align="left"><b>Materials:</b></td>
-		    					</tr>
-		    					<?php } ?>
-		    					<!--MATERIALS-->
-		    					<?php
-					    		$gtotal=array();
-					    		$mattotal=array();
-					    		if(!empty($items)){
-					    		foreach($items AS $it){ 
-					    			$gtotal[] = $it->amount;
-					    			$mattotal[] = $it->materials_amount;
-					    			if($it->materials_offer!='' && $it->materials_qty!=0){
-				    			?>
-		    					<tr>
-		    						<td class="f13" style="padding-left: 5px" align="left"><?php echo nl2br($it->materials_offer)."<br><br>"; ?></td>
-		    						<td class="f13" align="center" style="vertical-align:top;"><?php echo number_format($it->materials_qty,2); ?></td>
-		    						<td class="f13" align="center" style="vertical-align:top;"><?php echo $it->materials_unit; ?></td>
-		    						<td class="f13" align="center" style="vertical-align:top;"><?php echo $it->materials_currency; ?></td>
-		    						<td class="f13" align="center" style="vertical-align:top;"><?php echo number_format($it->materials_unitprice,4); ?></td>
-		    						<td class="f13" align="right" style="vertical-align:top;"><?php echo number_format($it->materials_amount,4); ?></td>
-		    					</tr>
-		    					<?php } } }else { $gtotal=array(); $mattotal=array(); } ?>
-		    					<!--MATERIALS-->
-		    					<tr><td colspan="6" class="p-5"></td></tr>
-		    					<tr>
-		    						<td class="f13" style="padding-left: 5px" align="left">
-		    							<!-- <b>Notes:</b>		    						 -->
-		    						</td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    					</tr>
-		    					<!-- <?php 
-		    						$y=1; 
-		    						foreach($tc AS $n){ 
-		    							if($n->notes!=''){
-		    					?>
-		    					<tr>
-		    						<td class="f13" style="padding-left: 5px" align="left">
-		    							<?php echo nl2br($n->notes)."<br><br>"; ?>
-		    						</td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    					</tr>
-		    					<?php $y++; } } ?> -->
-		    					<tr>
-		    						<td class="f13 p-l-5" align="left"></td>
-		    						<td class="f13" align="center"></td>
-		    						<td class="f13" align="center"></td>
-		    						<td class="f13" align="center"></td>
-		    						<td class="f13" align="center"></td>
-		    						<td class="f13" align="center"></td>
-		    					</tr>
-		    					<?php 
-		    						$grtotal =array_sum($gtotal);
-		    						$gmtotal=array_sum($mattotal);
-		    						$percent=$vat_percent/100;
-		    						$total=$grtotal+$gmtotal;
-		    						$sumvat=($total*$percent);
-		    						$subtotal=$total+$sumvat;
-		    						$grandtotal = ($grtotal+$gmtotal+$sumvat)-$discount;
-		    						//$subtotal=$grtotal+$gmtotal+$vat;
-		    						//$grandtotal = ($grtotal+$gmtotal+$vat)-$discount;
-		    					?>
-		    					<tr>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td align="right">Total Labor: <?php echo $materials_qty ?></td>
-		    						<td align="right"><?php echo number_format(array_sum($gtotal),2); ?></td>
-		    					</tr>
-		    					<?php if($materials_offer!='' && $materials_qty!=0){ ?>
-		    					<tr>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td align="right">Total Materials:</td>
-		    						<td align="right"><?php echo number_format(array_sum($mattotal),2); ?></td>
-		    					</tr>
-		    					<?php } ?>
-		    					<!-- <tr>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td align="right">Sub Total:</td>
-		    						<td align="right"><?php echo number_format($subtotal,2);?></td>
-		    					</tr> -->
-		    					<?php if($discount_lab!=0){ ?>
-								<tr>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td align="right">Discount Labor:</td>
-		    						<td align="right"></span><?php echo number_format($discount_lab,2); ?></td>
-		    					</tr>
-		    					<?php } ?>
-		    					<?php if($discount_mat!=0){ ?>
-		    					<tr>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td align="right">Discount Material:</td>
-		    						<td align="right"><?php echo number_format($discount_mat,2); ?></td>
-		    					</tr>
-		    					<?php } ?>
-		    					<?php if($discount!=0){ ?>
-		    					<tr>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td align="right">Less Discount:</td>
-		    						<td align="right"><?php echo number_format($discount,2);?></td>
-		    					</tr>
-		    					<?php } ?>
-		    					<?php if($vat!=0){ ?>
-		    					<tr>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td align="right"><?php echo $vat_percent; ?>% VAT:</td>
-		    						<td align="right"></span> <?php echo number_format($vat,2); ?></td>
-		    					</tr>
-		    					<?php } ?>
-		    					<tr>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td></td>
-		    						<td align="right">Grand Total:</td>
-		    						<?php if($grand_total!=0){ ?>
-		    							<td align="right"><?php echo number_format($grand_total,2); ?></td>
-		    							<input type = "hidden" id="sum_cost" value="<?php echo $grand_total; ?>">
-		    						<?php }else{ ?>
-		    							<td align="right"><?php echo number_format($grandtotal,2); ?></td>
-		    							<input type = "hidden" id="sum_cost" value="<?php echo $grandtotal; ?>">
-		    						<?php } ?>
-		    					</tr>
-		    					
-		    				</table>
-		    			</td>
-		    		</tr>
+		    		<?php } ?>	    		
 		    		<!-- SCOPE HEADER -->
 					<tr>
 						<td colspan="11" class="f13 p-l-5"><b>Scope of Work:</b></td>
@@ -707,6 +518,49 @@ tr:nth-child(4) td {
 					<?php
 					}}}
 					?>
+
+					<tr>
+						<td colspan="6" class="p-5"></td>
+					</tr>
+
+
+					<tr>
+						<td class="f13" style="padding-left: 5px; white-space: nowrap;" align="left">
+							<b>Notes:</b>
+						</td>
+						<td></td>
+						<td></td>
+						<td></td>
+						<td></td>
+						<td></td>
+					</tr>
+
+
+					<?php
+						foreach ($tc AS $n) {
+							if ($n->notes != '') {
+					?>
+					<tr>
+						<td colspan="20" class="f13"
+							style="padding-left: 5px; white-space: nowrap; line-height: 20px;"
+							align="left">
+							<?php echo htmlspecialchars($n->notes); ?>
+						</td>
+					</tr>
+					<?php
+							}	
+						}
+					?>
+
+
+					<tr>
+						<td class="f13 p-l-5" align="left"></td>
+						<td class="f13" align="center"></td>
+						<td class="f13" align="center"></td>
+						<td class="f13" align="center"></td>
+						<td class="f13" align="center"></td>
+						<td class="f13" align="center"></td>
+					</tr>
 
 					<?php
 					$grtotal = array_sum($gtotal);
