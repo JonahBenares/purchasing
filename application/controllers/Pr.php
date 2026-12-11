@@ -121,9 +121,6 @@ class Pr extends CI_Controller {
         $sort   = $this->input->get('sort', TRUE);
         $order  = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
 
-        // only pr_no is sortable; anything else falls back to it
-        $sort_col = 'pd.pr_id';
-
         $where = "prh.pr_no IS NOT NULL";
 
         if ($search != '') {
@@ -132,7 +129,7 @@ class Pr extends CI_Controller {
         }
 
         $norfq = array();
-        foreach($this->super_model->custom_query("SELECT prh.pr_no, pd.item_description, pd.pr_id, pd.grouping_id, SUM(pd.quantity) AS pr_qty, (SELECT COUNT(rh.pr_id) FROM rfq_head rh WHERE rh.cancelled = '0' AND rh.pr_id = pd.pr_id AND rh.grouping_id = pd.grouping_id) AS count,COALESCE(SUM(po.count_po), 0) AS count_po, COALESCE(SUM(po.po_qty), 0) AS po_qty FROM pr_details pd LEFT JOIN (SELECT pi.pr_details_id, COUNT(pi.po_items_id) AS count_po, SUM(pi.quantity) AS po_qty FROM po_items pi INNER JOIN po_head ph ON pi. po_id = ph.po_id WHERE ph.cancelled = '0' GROUP BY pi.pr_details_id) po ON po.pr_details_id = pd.pr_details_id INNER JOIN pr_head prh ON prh.pr_id = pd.pr_id AND prh.cancelled = '0' WHERE pd.cancelled = '0' AND $where GROUP BY pd.pr_id, pd.grouping_id, prh.pr_no ORDER BY $sort_col $order, pd.grouping_id ASC") AS $det) {
+        foreach($this->super_model->custom_query("SELECT prh.pr_no, pd.item_description, pd.pr_id, pd.grouping_id, SUM(pd.quantity) AS pr_qty, (SELECT COUNT(rh.pr_id) FROM rfq_head rh WHERE rh.cancelled = '0' AND rh.pr_id = pd.pr_id AND rh.grouping_id = pd.grouping_id) AS count,COALESCE(SUM(po.count_po), 0) AS count_po, COALESCE(SUM(po.po_qty), 0) AS po_qty FROM pr_details pd LEFT JOIN (SELECT pi.pr_details_id, COUNT(pi.po_items_id) AS count_po, SUM(pi.quantity) AS po_qty FROM po_items pi INNER JOIN po_head ph ON pi. po_id = ph.po_id WHERE ph.cancelled = '0' GROUP BY pi.pr_details_id) po ON po.pr_details_id = pd.pr_details_id INNER JOIN pr_head prh ON prh.pr_id = pd.pr_id AND prh.cancelled = '0' WHERE pd.cancelled = '0' AND $where GROUP BY pd.pr_id, pd.grouping_id, prh.pr_no ORDER BY pd.pr_id $order, pd.grouping_id ASC") AS $det) {
            //  $pr_qty = $this->super_model->select_sum_where("pr_details", "quantity", "cancelled = '0' AND pr_details_id = '$det->pr_details_id' GROUP BY pr_id, grouping_id");
            //  $count = $this->super_model->count_custom_query("SELECT pr_id, grouping_id FROM rfq_head WHERE cancelled = '0' AND pr_id = '$det->pr_id' AND grouping_id = '$det->grouping_id' GROUP BY pr_id, grouping_id");
            //  //echo "**".$det->pr_id . " - ".$det->pr_details_id ."=".$count."<br><br>";
@@ -316,6 +313,66 @@ class Pr extends CI_Controller {
         $data['pr_head']=$this->super_model->select_custom_where("pr_head","cancelled='0' AND completed='0' ORDER BY date_prepared ASC");
         $this->load->view('pr/pr_list',$data);
         $this->load->view('template/footer');
+    }
+
+    public function pr_list_data(){
+        $limit = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+
+        $search = trim($this->input->get('search', TRUE));
+
+        $allowed_sort = array(
+            'pr_no',
+            'date_prepared',
+            'date_imported',
+            'department',
+            'requestor'
+        );
+
+        $sort = in_array($this->input->get('sort', TRUE), $allowed_sort) ? $this->input->get('sort', TRUE) : 'date_prepared';
+        $order  = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+
+        if ($limit <= 0) {
+            $limit = 20;
+        }
+        if ($offset < 0) {
+            $offset = 0;
+        }
+
+        $where = "WHERE (cancelled='0' AND completed='0')";
+
+        if ($search != '') {
+            $search = $this->db->escape_like_str($search);
+
+            $where .= " AND (
+                pr_no LIKE '%$search%'
+                OR date_prepared LIKE '%$search%'
+                OR department LIKE '%$search%'
+                OR requestor LIKE '%$search%'
+            )";
+        }
+
+        $pr = $this->super_model->custom_query(
+            "SELECT * FROM pr_head $where
+            ORDER BY $sort $order
+            LIMIT $limit OFFSET $offset"
+        );
+
+        foreach ($pr as $p) {
+            $p->date_imported = date("Y-m-d",strtotime($p->date_imported));
+            $p->pr_no = $p->pr_no . ' - ' .COMPANY;
+        }
+
+        $total = $this->super_model->custom_query(
+            "SELECT COUNT(*) AS total FROM pr_head $where"
+        );
+
+        $total = $total[0]->total;
+
+        echo json_encode(array(
+            'total' => $total,
+            'rows' => $pr
+        ));
     }
 
     public function completed_pr_list(){  
