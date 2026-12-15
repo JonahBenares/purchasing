@@ -89,28 +89,72 @@ class Po extends CI_Controller {
     public function po_list(){
         $data['vendor']=$this->super_model->select_all_order_by("vendor_head", "vendor_name", "ASC");
         $this->load->view('template/header');   
-        $this->load->view('template/navbar');
-        foreach($this->super_model->select_custom_where("po_head", "served = '0' AND cancelled = '0' ORDER BY po_id DESC") AS $head){
-             $rfd=$this->super_model->count_rows_where("rfd","po_id",$head->po_id);
-             $pr='';
-             $pr_id='';
-            foreach($this->super_model->select_row_where("po_pr", "po_id", $head->po_id) AS $prd){
-                $pr_no=$this->super_model->select_column_where('pr_head','pr_no','pr_id', $prd->pr_id);
-                $pr .= $pr_no."<br>";
-                $pr_id=$prd->pr_id;
-            }
+        $this->load->view('template/navbar');   
+        $this->load->view('po/po_list', $data);
+        $this->load->view('template/footer');
+    }
+
+    public function po_list_data(){
+        $limit  = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+        if ($limit <= 0)  $limit = 20;
+        if ($offset < 0)  $offset = 0;
+
+        $search = trim($this->input->get('search', TRUE));
+
+        // request name => real column / expression
+        $sort_map = array(
+            'po_date'  => 'ph.po_date',
+            'po_no'    => 'ph.po_no',
+            'supplier' => '(SELECT vh.vendor_name FROM vendor_head vh WHERE vh.vendor_id = ph.vendor_id)',
+            'pr'       => 'prd.pr_no',
+            'pr_no'    => 'prd.pr_no'
+        );
+        $req   = $this->input->get('sort', TRUE);
+        $order = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+        $sort  = isset($sort_map[$req]) ? $sort_map[$req] : 'ph.po_id';
+
+        $where = "ph.served = '0' AND ph.cancelled = '0'";
+
+        if ($search != '') {
+            $search = str_ireplace(COMPANY, '', $search);
+            $search = preg_replace('/-\s*\./', '.', $search);
+            $search = trim($search, '- ');
+            $search = $this->db->escape_like_str($search);
+
+            $where .= " AND (
+                CONCAT(ph.po_no, IF(ph.revision_no != 0, CONCAT('.r', ph.revision_no), '')) LIKE '%$search%'
+                OR ph.po_no LIKE '%$search%'
+                OR prd.pr_no LIKE '%$search%'
+                OR ph.po_date LIKE '%$search%'
+                OR EXISTS (
+                    SELECT 1 FROM vendor_head vh
+                    WHERE vh.vendor_id = ph.vendor_id
+                    AND vh.vendor_name LIKE '%$search%'
+                )
+            )";
+        }
+        
+        $count = $this->super_model->count_custom_query("SELECT ph.po_id FROM po_head ph LEFT JOIN (SELECT pr.po_id, MAX(pr.pr_id) AS pr_id, GROUP_CONCAT(DISTINCT prh.pr_no ORDER BY prh.pr_no SEPARATOR '|') AS pr_no FROM po_pr pr INNER JOIN pr_head prh ON pr.pr_id = prh.pr_id GROUP BY pr.po_id) prd ON ph.po_id = prd.po_id WHERE $where");
+
+        $data['header'] = array();
+
+        foreach($this->super_model->custom_query("SELECT prd.pr_id, prd.pr_no, ph.*, (SELECT vh.vendor_name FROM vendor_head vh WHERE vh.vendor_id = ph.vendor_id) AS vendor_name FROM po_head ph LEFT JOIN (SELECT pr.po_id, MAX(pr.pr_id) AS pr_id, GROUP_CONCAT(DISTINCT prh.pr_no ORDER BY prh.pr_no SEPARATOR '|') AS pr_no FROM po_pr pr INNER JOIN pr_head prh ON pr.pr_id = prh.pr_id GROUP BY pr.po_id) prd ON ph.po_id = prd.po_id WHERE $where ORDER BY $sort $order LIMIT $limit OFFSET $offset") AS $head){
+            $rfd=$this->super_model->count_rows_where("rfd","po_id",$head->po_id);
+            $pr=$head->pr_no;
+            $pr_id=$head->pr_id;
 
             $dr_id = $this->super_model->select_column_custom_where("po_dr", "dr_id", "po_id = '$head->po_id' AND received='0'");
             $data['header'][]=array(
                 'po_id'=>$head->po_id,
-                'po_date'=>$head->po_date,
-                'po_no'=>$head->po_no,
-                'supplier'=>$this->super_model->select_column_where('vendor_head', 'vendor_name', 'vendor_id', $head->vendor_id),
+                'po_date'=>date('F j, Y', strtotime($head->po_date)),
+                'po_no'=>htmlspecialchars($head->po_no) . "-" . COMPANY,
+                'supplier'=>$head->vendor_name,
                 'supplier_id'=>$head->vendor_id,
                 'saved'=>$head->saved,
                 'draft'=>$head->draft,
                 'po_type'=>$head->po_type,
-                'pr'=>$pr,
+                'pr'=>$pr . "<br>" . "-" . COMPANY,
                 'rfd'=>$rfd,
                 'po_type'=>$head->po_type,
                 'revised'=>$head->revised,
@@ -120,9 +164,13 @@ class Po extends CI_Controller {
                 'pr_id'=>$pr_id,
                 'dr_id'=>$dr_id
             );
-        }        
-        $this->load->view('po/po_list',$data);
-        $this->load->view('template/footer');
+        }
+        $rows = $data['header'];
+
+        echo json_encode(array(
+            'total' => $count,
+            'rows'  => $rows
+        ));     
     }
 
     public function serve_po(){
