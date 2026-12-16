@@ -57,6 +57,20 @@
             box-shadow: none; 
             color: white; 
         }
+        .fixed-table-loading { display: none !important; }
+        .fixed-table-toolbar .search input {
+            width: 310px;
+            height: 38px;
+            padding: 6px 16px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            box-shadow: none;
+        }
+        .fixed-table-toolbar .search input:focus {
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 .2rem rgba(74,144,226,.25);
+            outline: none;
+        }
     </style>
     <div class="breadcome-area mg-b-30 small-dn">
         <div class="container-fluid">
@@ -104,12 +118,14 @@
                         <div class="sparkline8-hd">
                             <div class="main-sparkline8-hd">                         
                                 <!-- <form method="POST" action="<?php echo base_url(); ?>pr/create_rfq_group"> -->
-                                    <table id="table" data-toggle="table" data-pagination="true" data-search="true" data-show-columns="true" data-show-pagination-switch="true" data-show-refresh="true" data-key-events="true" data-show-toggle="true" data-cookie="true" data-cookie-id-table="saveId" data-show-export="true" data-click-to-select="true" data-resizable="true" data-toolbar="#toolbar" >
+                                    <table id="table" data-toggle="table" data-url="<?php echo base_url() ?>jor/jo_pending_forrfq_Data" 
+                                        data-side-pagination="server" data-pagination="true" data-search="true"  data-cookie="true" data-cookie-id-table="saveId" data-page-size="20" data-page-list="[20, 50, 100]"  data-pagination-v-align="both" 
+                                        data-smart-display="false" data-toolbar="#toolbar" >
                                         <thead>
-                                            <th ><span class="btn-block">JOR No.</span></th>
-                                            <th width="10%"></th>                                       
+                                            <th data-field="jor_no" class="text-center col-sm-4" data-halign="center" data-align="center" data-valign="middle" data-width="10%"><span class="btn-block">JOR No.</span></th>
+                                            <th data-field="group" data-halign="center" data-align="left" data-valign="middle" data-sortable="false" data-formatter="detailsFormatter"></th>                                       
                                         </thead>
-                                        	<?php if(!empty($head)){ foreach($head as $h){ ?> 
+                                        	<!-- <?php if(!empty($head)){ foreach($head as $h){ ?> 
                                             <tr>
                                                 <td><span class="btn btn-block"><?php echo $h['jor_no']."-".COMPANY; ?></span></td>
                                                 <td>
@@ -125,13 +141,13 @@
                                                                     <?php if(empty($h['vendor'])){ ?>
                                                                         <a href="" onclick="choose_vendor('<?php echo base_url(); ?>', '<?php echo $h['group']; ?>','<?php echo $h['jor_id']; ?>')" class="btn btn-warning btn-sm " title="Choose Vendor">CV</a>                                                           
                                                                     <?php } else { ?>
-                                                                        <!-- <input type='text' name='pr_id' value='<?php echo $h['pr_id']; ?>'>
-                                                                        <input type='text' name='group' value='<?php echo $h['group']; ?>'> -->
-                                                                        <!-- <input type='submit' class="btn btn-primary btn-sm" value='RFQ' title="Create RFQ" onclick="return confirm('Are you sure you want to create RFQ?')"> -->
+                                                                         <input type='text' name='pr_id' value='<?php echo $h['pr_id']; ?>'>
+                                                                        <input type='text' name='group' value='<?php echo $h['group']; ?>'> 
+                                                                         <input type='submit' class="btn btn-primary btn-sm" value='RFQ' title="Create RFQ" onclick="return confirm('Are you sure you want to create RFQ?')"> 
                                                                         <a class="btn btn-primary btn-sm" id = "RfqSend" data-toggle="modal" data-target="#modalRfq" data-id = "<?php echo $h['jor_id']; ?>" data-group= "<?php echo $h['group']; ?>">RFQ</a>
                                                                     <?php } ?>
                                                                     <a class="btn btn-info btn-sm" title="Direct Purchase" id="updateDP_button" data-id="<?php echo $h['jor_id']; ?>" data-trigger="<?php echo $h['group']; ?>" data-dateprepared="<?php echo $h["date_prepared"]; ?>" data-userjo="<?php echo $h["user_jo_no"]; ?>" data-gendesc="<?php echo $h["general_desc"]; ?>" data-purpose="<?php echo $h['purpose']; ?>" data-toggle="modal" data-target="#directpurch">DP</a>
-                                                                    <!-- <a href=""  data-toggle="modal" id="updateRO_button" data-id="<?php echo $h['jor_id']; ?>" data-trigger="<?php echo $h['group']; ?>" data-target="#repord" class="btn btn-success btn-sm" title="Repeat Order">RO</a> -->
+                                                                     <a href=""  data-toggle="modal" id="updateRO_button" data-id="<?php echo $h['jor_id']; ?>" data-trigger="<?php echo $h['group']; ?>" data-target="#repord" class="btn btn-success btn-sm" title="Repeat Order">RO</a> 
                                                                 </div>
                                                             </center>
                                                             </td>
@@ -139,7 +155,7 @@
                                                     </table>
                                                 </td>
                                             </tr> 
-                                            <?php } } ?>                
+                                            <?php } } ?> -->     
                                     </table>
                                 <!-- </form> -->
                             </div>
@@ -310,3 +326,54 @@
             </div>
         </div>
     </div>
+
+    <script>
+
+    var baseUrl = "<?php echo base_url(); ?>";
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function lines(s) {
+    // the controller sends " - name<br> - name2<br>"; escape each line, keep the <br>
+    return String(s == null ? '' : s)
+        .split('<br>')
+        .map(function (x) { return esc(x); })
+        .join('<br>');
+    }
+
+    function detailsFormatter(value, row) {
+        var g   = esc(row.group);
+        var pid = esc(row.jo_id);
+
+        var items   = lines(row.item);
+        var vendors = lines(row.vendor);
+
+        var btn;
+        if (!row.vendor) {
+            btn = '<a href="" onclick="choose_vendor(\'' + baseUrl + '\',\'' + g + '\',\'' + pid + '\')" class="btn btn-warning btn-sm" title="Choose Vendor">CV</a>';
+        } else {
+            btn = '<a class="btn btn-primary btn-sm rfq-send" data-toggle="modal" data-target="#modalRfq" data-id="' + pid + '" data-group="' + g + '">RFQ</a>';
+        }
+            btn += ' <a class="btn btn-info btn-sm dp-btn" title="Direct Purchase" data-id="' + pid + '" data-trigger="' + g + '" data-toggle="modal" data-target="#directpurch">DP</a>';
+
+        return '<table width="100%"><tr>'
+             + '<td width="15%"><h3 class="m-b-0 text-center"><b>Group ' + g + '</b></h3></td>'
+             + '<td width="30%">' + items + '</td>'
+             + '<td width="30%">' + vendors + '</td>'
+             + '<td width="15%"><center><div class="btn-group">' + btn + '</div></center></td>'
+             + '</tr></table>';
+    }
+
+    $(document).on("click", ".dp-btn", function () {
+        $("#pr_ids").val($(this).attr("data-id"));
+        $("#group_id").val($(this).attr("data-trigger"));
+    });
+    $(document).on("click", ".rfq-send", function () {
+        $("#pr_id").val($(this).attr("data-id"));
+        $("#group").val($(this).attr("data-group"));
+    });
+    </script>

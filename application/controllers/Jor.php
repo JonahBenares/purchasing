@@ -947,45 +947,143 @@ class Jor extends CI_Controller {
         $this->load->view('template/navbar');
         $jor_id = $this->uri->segment(3);
         $data['supplier']=$this->super_model->select_all_order_by("vendor_head","vendor_name","ASC");
-        foreach($this->super_model->custom_query("SELECT jor_items_id, jor_id, grouping_id, quantity FROM jor_items WHERE cancelled = '0' GROUP BY jor_id, grouping_id") AS $det){
-            $jor_qty = $this->super_model->select_sum_where("jor_items", "quantity", "cancelled = '0' AND jor_items_id = '$det->jor_items_id' GROUP BY jor_id, grouping_id");
-            $count = $this->super_model->count_custom_query("SELECT jor_id, grouping_id FROM jo_rfq_head WHERE cancelled = '0' AND jor_id = '$det->jor_id' AND grouping_id = '$det->grouping_id' GROUP BY jor_id, grouping_id");
-            $count_po = $this->super_model->count_custom_query("SELECT joi_items_id FROM joi_items pi LEFT JOIN joi_head ph ON pi.joi_id = ph.joi_id WHERE pi.jor_items_id = '$det->jor_items_id' AND ph.cancelled = '0'");
-            $joi_qty = $this->super_model->select_sum_join("quantity","joi_items","joi_head", "jor_items_id = '$det->jor_items_id' AND cancelled = '0'","joi_id");
-            if($count==0 || $count_po==0 || ($jor_qty > $joi_qty)){
+        // foreach($this->super_model->custom_query("SELECT jor_items_id, jor_id, grouping_id, quantity FROM jor_items WHERE cancelled = '0' GROUP BY jor_id, grouping_id") AS $det){
+        //     $jor_qty = $this->super_model->select_sum_where("jor_items", "quantity", "cancelled = '0' AND jor_items_id = '$det->jor_items_id' GROUP BY jor_id, grouping_id");
+        //     $count = $this->super_model->count_custom_query("SELECT jor_id, grouping_id FROM jo_rfq_head WHERE cancelled = '0' AND jor_id = '$det->jor_id' AND grouping_id = '$det->grouping_id' GROUP BY jor_id, grouping_id");
+        //     $count_po = $this->super_model->count_custom_query("SELECT joi_items_id FROM joi_items pi LEFT JOIN joi_head ph ON pi.joi_id = ph.joi_id WHERE pi.jor_items_id = '$det->jor_items_id' AND ph.cancelled = '0'");
+        //     $joi_qty = $this->super_model->select_sum_join("quantity","joi_items","joi_head", "jor_items_id = '$det->jor_items_id' AND cancelled = '0'","joi_id");
+        //     if($count==0 || $count_po==0 || ($jor_qty > $joi_qty)){
+        //             $norfq[] = array(
+        //                 'jor_id'=>$det->jor_id,
+        //                 'grouping_id'=>$det->grouping_id
+        //             );
+        //     }
+        // }
+        // if(!empty($norfq)){
+        //     foreach($norfq AS $key){
+        //         $it='';
+        //         $ven='';
+        //         $jor_no=$this->super_model->select_column_custom_where("jor_head", "jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'");
+        //         $date_prepared=$this->super_model->select_column_where("jor_head", "date_prepared", "jor_id", $key['jor_id']);
+        //         //$completion_date=$this->super_model->select_column_where("jor_head", "completion_date", "jor_id", $key[jor_id]);
+        //         $user_jo_no=$this->super_model->select_column_where("jor_head", "user_jo_no", "jor_id", $key['jor_id']);
+        //         $general_desc=$this->super_model->select_column_where("jor_items", "general_desc", "jor_id", $key['jor_id']);
+        //         $purpose=$this->super_model->select_column_where("jor_head", "purpose", "jor_id", $key['jor_id']);
+        //         foreach($this->super_model->select_custom_where("jor_items", "jor_id = '$key[jor_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0'") AS $items){
+        //              $jor_qty = $this->super_model->select_column_custom_where("jor_items", "quantity", "jor_id = '$key[jor_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0' AND jor_items_id = '$items->jor_items_id'");
+                   
+        //             $count_jorfq = $this->super_model->count_custom_query("SELECT jor_id, grouping_id FROM jo_rfq_head INNER JOIN jo_rfq_details ON jo_rfq_head.jo_rfq_id = jo_rfq_details.jo_rfq_id WHERE cancelled = '0' AND jor_id = '$det->jor_id' AND grouping_id = '$det->grouping_id' AND jor_items_id = '$items->jor_items_id'");
+
+        //             /*$jo_no=$this->super_model->select_column_where("jor_head", "jo_no", "jor_id", $items->jor_id);
+        //             if($jo_no!=''){
+        //                 $jor_no=$this->super_model->select_column_custom_where("jor_head", "jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'");
+        //             }else{
+        //                 $jor_no=$this->super_model->select_column_custom_where("jor_head", "user_jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'");
+        //             }*/
+        //             $joi_qty = $this->super_model->select_sum_join("quantity","joi_items","joi_head", "jor_items_id = '$items->jor_items_id' AND cancelled = '0'","joi_id");
+                    
+        //             if($count_jorfq==0 || ($jor_qty > $joi_qty)){
+        //              $it .= ' - ' . $items->scope_of_work . "<br>";
+        //             }
+                   
+        //         }
+
+        //         foreach($this->super_model->select_custom_where("jor_vendors", "jor_id = '$key[jor_id]' AND grouping_id = '$key[grouping_id]'") AS $vendors){
+        //             $ven .= ' - ' . $this->super_model->select_column_where('vendor_head','vendor_name', 'vendor_id', $vendors->vendor_id) . "<br>";
+        //         }
+
+        //         $data['head'][] = array(
+        //             'jor_id'=>$key['jor_id'],
+        //             'jor_no'=>$jor_no,
+        //             'group'=>$key['grouping_id'],
+        //             'item'=>$it,
+        //             'date_prepared'=>$date_prepared,
+        //             //'completion_date'=>$completion_date,
+        //             'user_jo_no'=>$user_jo_no,
+        //             'general_desc'=>$general_desc,
+        //             'purpose'=>$purpose,
+        //             'item'=>$it,
+        //             'vendor'=>$ven
+        //         );
+            
+        // }
+        // }else {
+        //     $data['head']=array();
+        // }
+
+        $this->load->view('jor/jo_pending_forrfq',$data);
+        $this->load->view('template/footer');
+    }
+
+    public function jo_pending_forrfq_Data() {
+        $limit  = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+        if ($limit <= 0)  $limit = 20;
+        if ($offset < 0)  $offset = 0;
+
+        $search = trim($this->input->get('search', TRUE));
+        $sort   = $this->input->get('sort', TRUE);
+        $order  = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+
+        $where = "ji.cancelled = '0'";
+
+        if ($search != '') {
+            $search = trim(str_ireplace(COMPANY, '', $search), '- ');;
+            $where .= " AND (jh.jo_no LIKE '%$search%' 
+            OR ji.jor_id IN (SELECT ji2.jor_id FROM jor_items ji2 WHERE ji2.scope_of_work LIKE '%$search%')
+            OR EXISTS (SELECT 1 FROM jor_vendors jv INNER JOIN vendor_head vh ON vh.vendor_id = jv.vendor_id WHERE jv.jor_id = ji.jor_id AND jv.grouping_id = ji.grouping_id AND vh.vendor_name LIKE '%$search%'))";
+        }
+
+        $norfq = array();
+        foreach($this->super_model->custom_query("SELECT ji.jor_items_id, ji.jor_id, ji.grouping_id, jh.jo_no, SUM(ji.quantity) AS jor_qty, COALESCE((SELECT COUNT(*) FROM jo_rfq_head jrh WHERE cancelled = '0' AND jor_id = ji.jor_id AND grouping_id = ji.grouping_id GROUP BY jrh.jor_id, jrh.grouping_id), 0) AS count, COALESCE((SELECT COUNT(pi.joi_items_id) FROM joi_items pi LEFT JOIN joi_head ph ON pi.joi_id = ph.joi_id WHERE pi.jor_items_id = ji.jor_items_id AND ph.cancelled = '0'), 0) AS count_jo, COALESCE((SELECT SUM(joi.quantity) FROM joi_items joi INNER JOIN joi_head joh ON joi.joi_id = joh.joi_id WHERE joi.joi_items_id = ji.jor_items_id AND joh.cancelled = 0), 0) AS joi_qty FROM jor_items ji INNER JOIN jor_head jh ON jh.jor_id = ji.jor_id WHERE $where GROUP BY ji.jor_id, ji.grouping_id;") AS $det){
+
+            // $jor_qty = $this->super_model->select_sum_where("jor_items", "quantity", "cancelled = '0' AND jor_items_id = '$det->jor_items_id' GROUP BY jor_id, grouping_id");
+            // $count = $this->super_model->count_custom_query("SELECT jor_id, grouping_id FROM jo_rfq_head WHERE cancelled = '0' AND jor_id = '$det->jor_id' AND grouping_id = '$det->grouping_id' GROUP BY jor_id, grouping_id");
+            // $count_po = $this->super_model->count_custom_query("SELECT joi_items_id FROM joi_items pi LEFT JOIN joi_head ph ON pi.joi_id = ph.joi_id WHERE pi.jor_items_id = '$det->jor_items_id' AND ph.cancelled = '0'");
+            // $joi_qty = $this->super_model->select_sum_join("quantity","joi_items","joi_head", "jor_items_id = '$det->jor_items_id' AND cancelled = '0'","joi_id");
+            if($det->count==0 || $det->count_jo==0 || ($det->jor_qty > $det->joi_qty)){
                     $norfq[] = array(
                         'jor_id'=>$det->jor_id,
+                        'jor_no'=>$det->jo_no,
                         'grouping_id'=>$det->grouping_id
                     );
             }
         }
+
+        $total = count($norfq);
+        // echo '<pre>'; print_r($norfq); exit;
+        $norfq = array_slice($norfq, $offset, $limit);
+
         if(!empty($norfq)){
             foreach($norfq AS $key){
                 $it='';
                 $ven='';
-                $jor_no=$this->super_model->select_column_custom_where("jor_head", "jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'");
-                $date_prepared=$this->super_model->select_column_where("jor_head", "date_prepared", "jor_id", $key['jor_id']);
-                //$completion_date=$this->super_model->select_column_where("jor_head", "completion_date", "jor_id", $key[jor_id]);
-                $user_jo_no=$this->super_model->select_column_where("jor_head", "user_jo_no", "jor_id", $key['jor_id']);
-                $general_desc=$this->super_model->select_column_where("jor_items", "general_desc", "jor_id", $key['jor_id']);
-                $purpose=$this->super_model->select_column_where("jor_head", "purpose", "jor_id", $key['jor_id']);
-                foreach($this->super_model->select_custom_where("jor_items", "jor_id = '$key[jor_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0'") AS $items){
-                     $jor_qty = $this->super_model->select_column_custom_where("jor_items", "quantity", "jor_id = '$key[jor_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0' AND jor_items_id = '$items->jor_items_id'");
-                   
-                    $count_jorfq = $this->super_model->count_custom_query("SELECT jor_id, grouping_id FROM jo_rfq_head INNER JOIN jo_rfq_details ON jo_rfq_head.jo_rfq_id = jo_rfq_details.jo_rfq_id WHERE cancelled = '0' AND jor_id = '$det->jor_id' AND grouping_id = '$det->grouping_id' AND jor_items_id = '$items->jor_items_id'");
-
-                    /*$jo_no=$this->super_model->select_column_where("jor_head", "jo_no", "jor_id", $items->jor_id);
-                    if($jo_no!=''){
-                        $jor_no=$this->super_model->select_column_custom_where("jor_head", "jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'");
-                    }else{
-                        $jor_no=$this->super_model->select_column_custom_where("jor_head", "user_jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'");
-                    }*/
-                    $joi_qty = $this->super_model->select_sum_join("quantity","joi_items","joi_head", "jor_items_id = '$items->jor_items_id' AND cancelled = '0'","joi_id");
+                foreach ($this->super_model->custom_query("SELECT jh.jo_no, jh.date_prepared, jh.user_jo_no, ji.general_desc, jh.purpose FROM jor_head jh INNER JOIN jor_items ji ON jh.jor_id = ji.jor_id WHERE jh.jor_id = {$key['jor_id']};") as $head) {
                     
-                    if($count_jorfq==0 || ($jor_qty > $joi_qty)){
-                     $it .= ' - ' . $items->scope_of_work . "<br>";
+                    // $jor_no=$this->super_model->select_column_custom_where("jor_head", "jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'"); 
+                    // $date_prepared=$this->super_model->select_column_where("jor_head", "date_prepared", "jor_id", $key['jor_id']);
+                    // //$completion_date=$this->super_model->select_column_where("jor_head", "completion_date", "jor_id", $key[jor_id]);
+                    // $user_jo_no=$this->super_model->select_column_where("jor_head", "user_jo_no", "jor_id", $key['jor_id']);
+                    // $general_desc=$this->super_model->select_column_where("jor_items", "general_desc", "jor_id", $key['jor_id']);
+                    // $purpose=$this->super_model->select_column_where("jor_head", "purpose", "jor_id", $key['jor_id']);
+                    foreach($this->super_model->select_custom_where("jor_items", "jor_id = '$key[jor_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0'") AS $items){
+                         $jor_qty = $this->super_model->select_column_custom_where("jor_items", "quantity", "jor_id = '$key[jor_id]' AND grouping_id = '$key[grouping_id]' AND cancelled = '0' AND jor_items_id = '$items->jor_items_id'");
+                       
+                        $count_jorfq = $this->super_model->count_custom_query("SELECT jor_id, grouping_id FROM jo_rfq_head INNER JOIN jo_rfq_details ON jo_rfq_head.jo_rfq_id = jo_rfq_details.jo_rfq_id WHERE cancelled = '0' AND jor_id = '$det->jor_id' AND grouping_id = '$det->grouping_id' AND jor_items_id = '$items->jor_items_id'");
+
+                        /*$jo_no=$this->super_model->select_column_where("jor_head", "jo_no", "jor_id", $items->jor_id);
+                        if($jo_no!=''){
+                            $jor_no=$this->super_model->select_column_custom_where("jor_head", "jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'");
+                        }else{
+                            $jor_no=$this->super_model->select_column_custom_where("jor_head", "user_jo_no", "jor_id = '$key[jor_id]' AND cancelled = '0'");
+                        }*/
+                        $joi_qty = $this->super_model->select_sum_join("quantity","joi_items","joi_head", "jor_items_id = '$items->jor_items_id' AND cancelled = '0'","joi_id");
+                        
+                        if($count_jorfq==0 || ($jor_qty > $joi_qty)){
+                         $it .= ' - ' . $items->scope_of_work . "<br>";
+                        }
+                       
                     }
-                   
                 }
 
                 foreach($this->super_model->select_custom_where("jor_vendors", "jor_id = '$key[jor_id]' AND grouping_id = '$key[grouping_id]'") AS $vendors){
@@ -994,14 +1092,13 @@ class Jor extends CI_Controller {
 
                 $data['head'][] = array(
                     'jor_id'=>$key['jor_id'],
-                    'jor_no'=>$jor_no,
+                    'jor_no'=>htmlspecialchars($head->jo_no) . "-" . COMPANY,
                     'group'=>$key['grouping_id'],
-                    'item'=>$it,
-                    'date_prepared'=>$date_prepared,
+                    'date_prepared'=>$head->date_prepared,
                     //'completion_date'=>$completion_date,
-                    'user_jo_no'=>$user_jo_no,
-                    'general_desc'=>$general_desc,
-                    'purpose'=>$purpose,
+                    'user_jo_no'=>$head->user_jo_no,
+                    'general_desc'=>$head->general_desc,
+                    'purpose'=>$head->purpose,
                     'item'=>$it,
                     'vendor'=>$ven
                 );
@@ -1011,8 +1108,11 @@ class Jor extends CI_Controller {
             $data['head']=array();
         }
 
-        $this->load->view('jor/jo_pending_forrfq',$data);
-        $this->load->view('template/footer');
+        echo json_encode(array(
+            'total' => $total,
+            'rows'  => $data['head']
+        ));
+        
     }
 }
 
