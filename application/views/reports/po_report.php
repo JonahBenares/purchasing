@@ -1,6 +1,22 @@
     <?php $CI =& get_instance(); ?>
     <link href="<?php echo base_url(); ?>assets/css/select2.min.css" rel="stylesheet" />
     <script src="<?php echo base_url(); ?>assets/js/select2.min.js"></script>
+    <style>
+        .fixed-table-loading { display: none !important; }
+        .fixed-table-toolbar .search input {
+            width: 310px;
+            height: 38px;
+            padding: 6px 16px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            box-shadow: none;
+        }
+        .fixed-table-toolbar .search input:focus {
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 .2rem rgba(74,144,226,.25);
+            outline: none;
+        }
+    </style>
     <div id="filter_pr" class="modal modal-adminpro-general default-popup-PrimaryModal fade" role="dialog">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -109,29 +125,30 @@
                         <?php } ?>      
                         <div class="sparkline8-graph" >
                             <div class="datatable-dashv1-list custom-datatable-overright" style="overflow-x: scroll;">
-                                <table id="table" data-toggle="table" data-pagination="true" data-search="true" data-show-columns="true" data-show-pagination-switch="true" data-show-refresh="true" data-key-events="true" data-show-toggle="true" data-resizable="true" data-cookie="true" data-cookie-id-table="saveId" data-show-export="true" data-click-to-select="true" data-toolbar="#toolbar">
+                                <table id="table" data-toggle="table" data-url="<?php echo base_url(); ?>reports/po_report_data/<?php echo $year; ?>/<?php echo $month; ?>" data-side-pagination="server" data-pagination="true" data-search="true" data-toolbar="#toolbar" data-row-style="rowStyle" data-pagination-v-align="both" data-smart-display="false" data-page-size="20" 
+                                    data-page-list="20,50,100">
                                     <thead>
                                         <tr>
-                                            <th>PR No.</th>
-                                            <th>Purpose</th>
-                                            <th>Enduse</th>
-                                            <th>Date Of PO</th>
-                                            <th>PO No.</th>
-                                            <th>Requested By</th>
-                                            <th>PO Qty</th>
-                                            <th>Received Qty</th>
-                                            <th>UOM</th>
-                                            <th>Item Description</th>
-                                            <th>Status</th>
-                                            <th>Status Remarks</th>
-                                            <th>Supplier </th>
-                                            <th>Payment Term</th>
-                                            <th>Unit Price</th>
-                                            <th>Total Price</th>
-                                            <th>Remarks</th>										
+                                            <th data-field="pr_no">PR No.</th>
+                                            <th data-field="purpose">Purpose</th>
+                                            <th data-field="enduse">Enduse</th>
+                                            <th data-field="po_date">Date Of PO</th>
+                                            <th data-field="po_no">PO No.</th>
+                                            <th data-field="requested_by">Requested By</th>
+                                            <th data-field="po_qty">PO Qty</th>
+                                            <th data-field="qty">Received Qty</th>
+                                            <th data-field="uom">UOM</th>
+                                            <th data-field="item">Item Description</th>
+                                            <th data-field="status">Status</th>
+                                            <th data-field="status_remarks">Status Remarks</th>
+                                            <th data-field="supplier">Supplier </th>
+                                            <th data-field="terms">Payment Term</th>
+                                            <th data-field="unit_price">Unit Price</th>
+                                            <th data-field="total">Total Price</th>
+                                            <th data-field="remarks">Remarks</th>										
                                         </tr>
                                     </thead>
-                                    <style type="text/css">
+                                    <!-- <style type="text/css">
                                         tr.fd td{
                                             background-color: #b9ffb9;
                                         }
@@ -153,7 +170,7 @@
                                                     $total = $p['po_qty']*$p['unit_price'];
                                                     $jo_issue=$CI->like($p['status'], "PO Issued");
                                         ?>                                     
-                                        <!-- <tr
+                                        <tr>
                                         <?php if($p['served']=='1' && $p['po_qty'] > $p['qty']){ 
                                             echo "class='pi'";
                                         } else if($p['served']=='1'){
@@ -162,8 +179,8 @@
                                             echo "class='cd'";
                                         }else if($p['status']=='PO Issued') {
                                             echo "class='pi'";
-                                        } ?>> -->
-                                        <tr
+                                        } ?>>
+                                        <tr>
                                         <?php if($p['status']=='Fully Delivered'){
                                                 echo "class='green'";
                                             } else if($p['status']=='Partially Delivered') {
@@ -196,7 +213,7 @@
                                         </tr> 
                                         <?php } } ?>
                                         </tr>                    
-                                    </tbody>
+                                    </tbody> -->
                                 </table>
                             </div>                           
                         </div>
@@ -214,3 +231,28 @@
     </script>
     
     <!-- Data table area End-->
+
+    <script>
+    function rowStyle(row, index) {
+        var qty    = parseFloat(row.qty) || 0;
+        var po_qty = parseFloat(row.po_qty) || 0;
+        var status = (row.status || '').trim().toLowerCase();
+        var color = '';
+
+        if (row.served == '1' && po_qty > qty) {
+            color = '#BBFFC6';
+        } else if (row.served == '1') {
+            color = '#BBFFC6';
+        } else if (row.cancelled == '1') {
+            color = '#CBCBCB';
+        } else if (status.indexOf('po issued') !== -1) {
+            color = '#FFE5CC';
+        }
+
+        return {
+            css: {
+                'background-color': color || 'white'
+            }
+        };
+    }
+</script>
