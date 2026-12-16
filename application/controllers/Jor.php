@@ -183,9 +183,80 @@ class Jor extends CI_Controller {
     public function jor_list(){
         $this->load->view('template/header');
         $this->load->view('template/navbar');
-        $data['jo_head']=$this->super_model->select_custom_where("jor_head","cancelled='0' AND completed='0' ORDER BY date_prepared ASC");
-        $this->load->view('jor/jor_list',$data);
+        // $data['jo_head']=$this->super_model->select_custom_where("jor_head","cancelled='0' AND completed='0' ORDER BY date_prepared ASC");
+        // $this->load->view('jor/jor_list',$data);
+        $this->load->view('jor/jor_list');
         $this->load->view('template/footer');
+    }
+
+    public function jor_list_data(){
+        $limit = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+
+        $search = trim($this->input->get('search', TRUE));
+
+        $allowed_sort = array(
+            'jo_no',
+            'date_prepared',
+            'date_imported',
+            'department',
+            'requested_by'
+        );
+
+        $sort = in_array($this->input->get('sort', TRUE), $allowed_sort) ? $this->input->get('sort', TRUE) : 'date_prepared';
+        $order  = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+
+        if ($limit <= 0) {
+            $limit = 20;
+        }
+        if ($offset < 0) {
+            $offset = 0;
+        }
+
+        $where = "WHERE (cancelled='0' AND completed='0')";
+
+        if ($search != '') {
+            $search = str_ireplace('-' . COMPANY, '', $search); 
+            $search = preg_replace('/\s*\/\s*/', '/', $search);   // "A / B", "A/B", "A /B" all become "A/B"           
+            $search = preg_replace('/-\s*\./', '.', $search);
+            $search = trim($search, '- ');
+            $search = $this->db->escape_like_str($search);
+
+            $where .= " AND (
+                CONCAT_WS('/', jo_no, NULLIF(NULLIF(user_jo_no, ''), '0')) LIKE '%$search%'
+                OR jo_no LIKE '%$search%'
+                OR user_jo_no LIKE '%$search%'
+                OR date_prepared LIKE '%$search%'
+                OR date_imported LIKE '%$search%'
+                OR DATE_FORMAT(date_imported, '%M %e, %Y') LIKE '%$search%'
+                OR DATE_FORMAT(date_imported, '%M %d, %Y') LIKE '%$search%'
+                OR department LIKE '%$search%'
+                OR requested_by LIKE '%$search%'
+            )";
+        }
+
+        $pr = $this->super_model->custom_query(
+            "SELECT * FROM jor_head $where
+            ORDER BY $sort $order
+            LIMIT $limit OFFSET $offset"
+        );
+
+        foreach ($pr as $p) {
+            $p->date_imported = date("F d, Y",strtotime($p->date_imported));
+            $p->jo_no = $p->jo_no . '-' .COMPANY. ' / ' .$p->user_jo_no;
+            $p->urgency = "<center>" . $p->urgency . "</center>";
+        }
+
+        $total = $this->super_model->custom_query(
+            "SELECT COUNT(*) AS total FROM jor_head $where"
+        );
+
+        $total = $total[0]->total;
+
+        echo json_encode(array(
+            'total' => $total,
+            'rows' => $pr
+        ));
     }
 
     public function completed_jor_list(){  

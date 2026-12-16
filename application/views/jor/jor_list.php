@@ -20,6 +20,21 @@
     }
 }
 </script>
+<style>
+    .fixed-table-loading { display: none !important; }
+    .fixed-table-toolbar .search input {
+        width: 310px;
+        height: 38px;
+        padding: 6px 16px;
+        border: 1px solid #ccc;
+        border-radius: 20px;
+        box-shadow: none;
+    }
+    .fixed-table-toolbar .search input:focus {
+        border-color: #4a90e2;
+        box-shadow: 0 0 0 .2rem rgba(74,144,226,.25);
+        outline: none;
+</style>
     <div class="breadcome-area mg-b-30 small-dn">
         <div class="container-fluid">
             <div class="row">
@@ -119,20 +134,21 @@
                             </div>                       
                             <div class="sparkline8-graph">
                                 <div class="datatable-dashv1-list custom-datatable-overright">
-                                    <table id="table" data-toggle="table" data-pagination="true" data-search="true" data-show-columns="true" data-show-pagination-switch="true" data-show-refresh="true" data-key-events="true" data-show-toggle="true" data-resizable="true" data-cookie="true" data-cookie-id-table="saveId" data-show-export="true" data-click-to-select="true" data-toolbar="#toolbar">
+                                    <table id="table" data-toggle="table" data-url="<?php echo base_url() ?>jor/jor_list_data" data-side-pagination="server" data-pagination="true" data-search="true" data-page-size="20" data-page-list="[20,50,100]" data-click-to-select="true" data-pagination-v-align="both" data-toolbar="#toolbar">
                                         <thead>
                                             <tr>
-                                                <th>JO NO</th>
-                                                <th>Date Prepared</th>
-                                                <th>Date Upload</th>
-                                                <th>Department</th>
-                                                <th>Urgency Number</th>
-                                                <th>JO Request</th>
+                                                <th data-field="jo_no" data-width="25%">JO NO</th>
+                                                <th data-field="date_prepared" data-width="12.5%">Date Prepared</th>
+                                                <th data-field="date_imported" data-width="13.1%">Date Upload</th>
+                                                <th data-field="department" data-width="16.2%">Department</th>
+                                                <th data-field="urgency">Urgency Number</th>
+                                                <th data-field="jo_request">JO Request</th>
+                                                <th data-field="jor_id" data-formatter="actionFormatter">
+                                                    <center><span class="fa fa-bars"></span></center></th>
                                                
-                                                <th><center><span class="fa fa-bars"></span></center></th>
                                             </tr>
                                         </thead>
-                                        <tbody>     
+                                        <!-- <tbody>     
                                             <?php
                                                 //if(!empty($jo_head)){ 
                                                 foreach($jo_head AS $jh){ 
@@ -160,7 +176,7 @@
                                                 </td>
                                             </tr>   
                                             <?php } ?>             
-                                        </tbody>
+                                        </tbody> -->
                                     </table>
                                 </div>                           
                             </div>
@@ -173,3 +189,29 @@
 
     
     <!-- Data table area End-->
+
+    <script>
+    var baseUrl = "<?php echo base_url(); ?>";
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function actionFormatter(value, row, index) {
+        var id = esc(row.jor_id);
+
+        return '<center>'
+            + '<a href="' + baseUrl + 'jor/jor_request/' + id + '" title="View" class="btn btn-custon-three btn-warning btn-xs">'
+            +     '<span class="fa fa-eye"></span>'
+            + '</a> '
+            + '<a href="#" onclick="completeJOR(\'' + baseUrl + '\',\''+ id + '\')" class="completePR btn btn-custon-three btn-success btn-xs" onclick="return confirm(\'Are you sure you want to complete this JOR?\')" data-toggle="tooltip" data-placement="bottom" title="Complete">'
+            + '<span class="fa fa-check" title="Complete"></span>'
+            + '</a> '
+            + '<a class="cancelJOR btn btn-custon-three btn-danger btn-xs" title="Cancel" data-toggle="modal" data-target="#cancelJOR" data-id="' + id +'">'
+            +     '<span class="fa fa-ban"></span>'
+            + '</a>'
+            + '</center>';
+    }
+</script>
