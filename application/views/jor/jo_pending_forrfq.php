@@ -118,11 +118,11 @@
                         <div class="sparkline8-hd">
                             <div class="main-sparkline8-hd">                         
                                 <!-- <form method="POST" action="<?php echo base_url(); ?>pr/create_rfq_group"> -->
-                                    <table id="table" data-toggle="table" data-url="<?php echo base_url() ?>jor/jo_pending_forrfq_Data" 
-                                        data-side-pagination="server" data-pagination="true" data-search="true"  data-cookie="true" data-cookie-id-table="saveId" data-page-size="20" data-page-list="[20, 50, 100]"  data-pagination-v-align="both" 
-                                        data-smart-display="false" data-toolbar="#toolbar" >
+                                    <table id="table" data-toggle="table" data-url="<?php echo base_url() ?>jor/jo_pending_forrfq_data" 
+                                        data-side-pagination="server" data-pagination="true" data-search="true"  data-cookie="true" data-cookie-id-table="saveId" data-page-size="20" data-page-list="[20, 50, 100]" data-pagination-v-align="both" 
+                                        data-smart-display="false" data-toolbar="#toolbar" data-sort-name="jo_no">
                                         <thead>
-                                            <th data-field="jor_no" class="text-center col-sm-4" data-halign="center" data-align="center" data-valign="middle" data-width="10%"><span class="btn-block">JOR No.</span></th>
+                                            <th data-field="jo_no" class="text-center col-sm-4" data-halign="center" data-align="center" data-valign="middle" data-width="10%"><span class="btn-block">JOR No.</span></th>
                                             <th data-field="group" data-halign="center" data-align="left" data-valign="middle" data-sortable="false" data-formatter="detailsFormatter"></th>                                       
                                         </thead>
                                         	<!-- <?php if(!empty($head)){ foreach($head as $h){ ?> 

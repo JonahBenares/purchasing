@@ -1015,7 +1015,7 @@ class Jor extends CI_Controller {
         $this->load->view('template/footer');
     }
 
-    public function jo_pending_forrfq_Data() {
+    public function jo_pending_forrfq_data() {
         $limit  = (int)$this->input->get('limit');
         $offset = (int)$this->input->get('offset');
         if ($limit <= 0)  $limit = 20;
@@ -1024,6 +1024,10 @@ class Jor extends CI_Controller {
         $search = trim($this->input->get('search', TRUE));
         $sort   = $this->input->get('sort', TRUE);
         $order  = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+
+        if ($sort = "jo_no" && !empty($sort)) {
+            $sort = "jor_id";
+        }
 
         $where = "ji.cancelled = '0'";
 
@@ -1035,7 +1039,7 @@ class Jor extends CI_Controller {
         }
 
         $norfq = array();
-        foreach($this->super_model->custom_query("SELECT ji.jor_items_id, ji.jor_id, ji.grouping_id, jh.jo_no, SUM(ji.quantity) AS jor_qty, COALESCE((SELECT COUNT(*) FROM jo_rfq_head jrh WHERE cancelled = '0' AND jor_id = ji.jor_id AND grouping_id = ji.grouping_id GROUP BY jrh.jor_id, jrh.grouping_id), 0) AS count, COALESCE((SELECT COUNT(pi.joi_items_id) FROM joi_items pi LEFT JOIN joi_head ph ON pi.joi_id = ph.joi_id WHERE pi.jor_items_id = ji.jor_items_id AND ph.cancelled = '0'), 0) AS count_jo, COALESCE((SELECT SUM(joi.quantity) FROM joi_items joi INNER JOIN joi_head joh ON joi.joi_id = joh.joi_id WHERE joi.joi_items_id = ji.jor_items_id AND joh.cancelled = 0), 0) AS joi_qty FROM jor_items ji INNER JOIN jor_head jh ON jh.jor_id = ji.jor_id WHERE $where GROUP BY ji.jor_id, ji.grouping_id;") AS $det){
+        foreach($this->super_model->custom_query("SELECT ji.jor_items_id, ji.jor_id, ji.grouping_id, jh.jo_no, SUM(ji.quantity) AS jor_qty, COALESCE((SELECT COUNT(*) FROM jo_rfq_head jrh WHERE cancelled = '0' AND jor_id = ji.jor_id AND grouping_id = ji.grouping_id GROUP BY jrh.jor_id, jrh.grouping_id), 0) AS count, COALESCE((SELECT COUNT(pi.joi_items_id) FROM joi_items pi LEFT JOIN joi_head ph ON pi.joi_id = ph.joi_id WHERE pi.jor_items_id = ji.jor_items_id AND ph.cancelled = '0'), 0) AS count_jo, COALESCE((SELECT SUM(joi.quantity) FROM joi_items joi INNER JOIN joi_head joh ON joi.joi_id = joh.joi_id WHERE joi.joi_items_id = ji.jor_items_id AND joh.cancelled = 0), 0) AS joi_qty FROM jor_items ji INNER JOIN jor_head jh ON jh.jor_id = ji.jor_id WHERE $where GROUP BY ji.jor_id, ji.grouping_id ORDER BY jh.$sort $order ;") AS $det){
 
             // $jor_qty = $this->super_model->select_sum_where("jor_items", "quantity", "cancelled = '0' AND jor_items_id = '$det->jor_items_id' GROUP BY jor_id, grouping_id");
             // $count = $this->super_model->count_custom_query("SELECT jor_id, grouping_id FROM jo_rfq_head WHERE cancelled = '0' AND jor_id = '$det->jor_id' AND grouping_id = '$det->grouping_id' GROUP BY jor_id, grouping_id");
@@ -1092,7 +1096,7 @@ class Jor extends CI_Controller {
 
                 $data['head'][] = array(
                     'jor_id'=>$key['jor_id'],
-                    'jor_no'=>htmlspecialchars($head->jo_no) . "-" . COMPANY,
+                    'jo_no'=>htmlspecialchars($head->jo_no) . "-" . COMPANY,
                     'group'=>$key['grouping_id'],
                     'date_prepared'=>$head->date_prepared,
                     //'completion_date'=>$completion_date,
