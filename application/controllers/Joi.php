@@ -74,7 +74,75 @@ class Joi extends CI_Controller {
         $this->load->view('template/header');
         $this->load->view('template/navbar'); 
         $data['vendor']=$this->super_model->select_all_order_by("vendor_head", "vendor_name", "ASC");      
-        foreach($this->super_model->select_custom_where("joi_head", "served='0' AND cancelled='0' ORDER BY joi_date DESC") AS $head){
+        // foreach($this->super_model->select_custom_where("joi_head", "served='0' AND cancelled='0' ORDER BY joi_date DESC") AS $head){
+        //     $joi_dr_id = $this->super_model->select_column_custom_where("joi_dr", "joi_dr_id", "joi_id = '$head->joi_id' AND received='0'");
+        //     $data['head'][]=array(
+        //         "joi_id"=>$head->joi_id,
+        //         "date_prepared"=>$head->date_prepared,
+        //         "date_needed"=>$head->date_needed,
+        //         "cenpri_jo_no"=>$head->cenpri_jo_no,
+        //         "joi_no"=>$head->joi_no,
+        //         "joi_type"=>$head->joi_type,
+        //         "project_title"=>$head->project_title,
+        //         "vendor"=>$this->super_model->select_column_where("vendor_head","vendor_name","vendor_id",$head->vendor_id),
+        //         'revised'=>$head->revised,
+        //         'draft'=>$head->draft,
+        //         'saved'=>$head->saved,
+        //         'served'=>$head->served,
+        //         'revision_no'=>$head->revision_no,
+        //         'joi_dr_id'=>$joi_dr_id
+        //     );
+        // }
+        $this->load->view('joi/joi_list',$data);
+        $this->load->view('template/footer');
+    }
+
+    public function joi_list_data(){
+        $limit  = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+        if ($limit <= 0)  $limit = 20;
+        if ($offset < 0)  $offset = 0;
+
+        $search = trim($this->input->get('search', TRUE));
+
+        // request name => real column / expression
+        $sort_map = array(
+            'date_prepared'  => 'date_prepared',
+            'cenpri_jo_no'    => 'cenpri_jo_no',
+            'supplier' => '(SELECT vh.vendor_name FROM vendor_head vh WHERE vh.vendor_id = ph.vendor_id)',
+            'date_needed'  => 'date_needed',
+            'project_title'    => 'project_title',
+            'date_needed'  => 'date_needed'
+        );
+        $req   = $this->input->get('sort', TRUE);
+        $order = (strtolower($this->input->get('order', TRUE)) == 'asc') ? 'ASC' : 'DESC';
+        $sort  = isset($sort_map[$req]) ? $sort_map[$req] : 'joi_date';
+
+        $where = "served='0' AND cancelled='0'";
+
+        if ($search != '') {
+            $search = str_ireplace('-' . COMPANY, '', $search);
+            $search = preg_replace('/\s*\/\s*/', '/', $search);
+            $search = preg_replace('/-\s*\./', '.', $search);
+            $search = trim($search, '- ');
+            $search = $this->db->escape_like_str($search);
+
+            $where .= " AND (
+                CONCAT(CONCAT_WS('/', NULLIF(NULLIF(cenpri_jo_no, ''), '0'), joi_no), IF(revision_no != 0, CONCAT('.r', revision_no), '')) LIKE '%$search%'
+                OR joi_no LIKE '%$search%'
+                OR cenpri_jo_no LIKE '%$search%'
+                OR date_prepared LIKE '%$search%'
+                OR date_needed LIKE '%$search%'
+                OR project_title LIKE '%$search%'
+                OR vendor_id IN (SELECT vendor_id FROM vendor_head WHERE vendor_name LIKE '%$search%')
+            )";
+        }
+
+        $total = $this->super_model->count_custom_query("SELECT joi_id FROM joi_head WHERE $where");
+
+        $data['head'] = array();
+
+        foreach($this->super_model->custom_query("SELECT * FROM joi_head WHERE $where ORDER BY $sort $order LIMIT $limit OFFSET $offset") AS $head){
             $joi_dr_id = $this->super_model->select_column_custom_where("joi_dr", "joi_dr_id", "joi_id = '$head->joi_id' AND received='0'");
             $data['head'][]=array(
                 "joi_id"=>$head->joi_id,
@@ -93,8 +161,12 @@ class Joi extends CI_Controller {
                 'joi_dr_id'=>$joi_dr_id
             );
         }
-        $this->load->view('joi/joi_list',$data);
-        $this->load->view('template/footer');
+        $rows = $data['head'];
+
+        echo json_encode(array(
+            'total' => $total,
+            'rows'  => $rows
+        ));
     }
 
     public function deliver_jo(){
