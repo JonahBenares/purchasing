@@ -24,9 +24,9 @@
     }
 
     $(document).on('change', 'input.rfq_list', function () {
-        if ($('input.rfq_list:checked').length > 5) {
+        if ($('input.rfq_list:checked').length > 3) {
             this.checked = false;
-            alert('You can only choose up to 5 RFQs.');
+            alert('You can only choose up to 3 RFQs.');
         }
         updateAOQ();
     });
