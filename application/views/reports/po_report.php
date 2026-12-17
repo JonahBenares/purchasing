@@ -16,6 +16,12 @@
             box-shadow: 0 0 0 .2rem rgba(74,144,226,.25);
             outline: none;
         }
+        tr.fd td { background-color: #b9ffb9 !important; }   /* served / delivered */
+        tr.cd td { background-color: #cacaca !important; }   /* cancelled */
+        tr.pi td { background-color: #ffecd0 !important; }   /* PO issued */
+        tr.green  td { background-color: #b9ffb9 !important; }
+        tr.yellow td { background-color: #fff6b3 !important; }   /* replace with your old yellow */
+        tr.peach  td { background-color: #ffecd0 !important; }
     </style>
     <div id="filter_pr" class="modal modal-adminpro-general default-popup-PrimaryModal fade" role="dialog">
         <div class="modal-dialog">
@@ -233,26 +239,30 @@
     <!-- Data table area End-->
 
     <script>
-    function rowStyle(row, index) {
-        var qty    = parseFloat(row.qty) || 0;
+   function rowStyle(row, index) {
+        var qty    = parseFloat(row.qty)    || 0;
         var po_qty = parseFloat(row.po_qty) || 0;
-        var status = (row.status || '').trim().toLowerCase();
-        var color = '';
+        var status = String(row.status || '').trim().toLowerCase();
+        var cls = '';
 
-        if (row.served == '1' && po_qty > qty) {
-            color = '#BBFFC6';
-        } else if (row.served == '1') {
-            color = '#BBFFC6';
-        } else if (row.cancelled == '1') {
-            color = '#CBCBCB';
+        // status-based (second block)
+        if (status === 'fully delivered') {
+            cls = 'green';
+        } else if (status === 'partially delivered') {
+            cls = 'yellow';
+        } else if (status === 'cancelled' || status === 'partially delivered / cancelled') {
+            cls = 'cd';
         } else if (status.indexOf('po issued') !== -1) {
-            color = '#FFE5CC';
+            cls = 'peach';
+        // flag-based (first block), used when no status matched
+        } else if (row.served == '1' && po_qty > qty) {
+            cls = 'pi';
+        } else if (row.served == '1') {
+            cls = 'fd';
+        } else if (row.cancelled == '1') {
+            cls = 'cd';
         }
 
-        return {
-            css: {
-                'background-color': color || 'white'
-            }
-        };
+        return { classes: cls };
     }
 </script>
