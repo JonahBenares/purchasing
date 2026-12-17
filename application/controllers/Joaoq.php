@@ -72,9 +72,101 @@ class Joaoq extends CI_Controller {
 	public function joaoq_list(){
         $this->load->view('template/header');
         $this->load->view('template/navbar');
-        $count = $this->super_model->count_custom_where("jor_aoq_head","(saved='1' OR draft='1') AND served='0' AND cancelled='0'");
+        // $count = $this->super_model->count_custom_where("jor_aoq_head","(saved='1' OR draft='1') AND served='0' AND cancelled='0'");
+        // if($count!=0){
+        //     foreach($this->super_model->select_custom_where("jor_aoq_head", "(saved='1' OR draft='1') AND served = '0' AND cancelled='0'") AS $list){
+        //         $rows = $this->super_model->count_rows_where("jor_aoq_vendors","jor_aoq_id",$list->jor_aoq_id);
+        //         $supplier='';
+        //         $not_recom='';
+        //         foreach($this->super_model->select_custom_where("jor_aoq_vendors", "jor_aoq_id='$list->jor_aoq_id'") AS $ven){
+        //             foreach($this->super_model->select_custom_where("jor_aoq_offers", "jor_aoq_id = '$list->jor_aoq_id' AND (recommended='1' OR materials_recommended='1') GROUP BY vendor_id") AS $offer){
+        //                 if($offer->vendor_id==$ven->vendor_id){
+        //                     $supplier.="<span style='background-color:#b5e61d;'>-".$this->super_model->select_column_where('vendor_head','vendor_name','vendor_id', $offer->vendor_id). "</span><br> ";
+
+        //                 $not_recom .= "vendor_id != '$offer->vendor_id' AND ";
+        //                 }
+                       
+        //             }
+                     
+        //         }
+        //        // / $not_recom=substr($not_recom, 0, -4);
+        //           // echo $not_recom;
+        //          $not_recom .= " jor_aoq_id='$list->jor_aoq_id' ";
+        //           foreach($this->super_model->select_custom_where("jor_aoq_vendors", $not_recom) AS $offer1){
+                        
+        //             $supplier.="-".$this->super_model->select_column_where('vendor_head','vendor_name','vendor_id', $offer1->vendor_id). "<br> ";
+                
+        //          }
+
+        //         // echo $supplier;
+        //        // $sup = substr($supplier, 0, -2);
+        //         $jo_no=$this->super_model->select_column_where("jor_head", "jo_no", "jor_id", $list->jor_id);
+        //         /*if($jo!=''){
+        //             $jo_no=$jo;
+        //         }else{
+        //             $jo_no=$this->super_model->select_column_where("jor_head", "user_jo_no", "jor_id", $list->jor_id);
+        //         }*/
+        //         $data['heads'][]=array(
+        //             'jor_aoq_id'=>$list->jor_aoq_id,
+        //             'date'=>$list->aoq_date,
+        //             'jo_no'=>$jo_no,
+        //             'supplier'=>$supplier,
+        //             'department'=>$list->department,
+        //             'requestor'=>$list->requestor,
+        //             'saved'=>$list->saved,
+        //             'draft'=>$list->draft,
+        //             'rows'=>$rows,
+        //             'awarded'=>$list->awarded,
+        //             'refer_mnl'=>$list->refer_mnl,
+        //         );
+        //     }
+        // } else {
+        //     $data['heads']=array();
+        // }
+        // $this->load->view('joaoq/joaoq_list',$data);
+        $this->load->view('joaoq/joaoq_list');
+        $this->load->view('template/footer');
+    }  
+
+    public function joaoq_list_data(){
+        $limit  = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+        if ($limit <= 0)  $limit = 100;
+        if ($offset < 0)  $offset = 0;
+
+        $search = trim($this->input->get('search', TRUE));
+
+        // request name => real column / expression
+        $sort_map = array(
+            'date'       => 'ah.aoq_date',
+            'pr_no'      => 'jh.jo_no',
+            'supplier'   => '(SELECT MIN(vh.vendor_name) FROM jor_aoq_vendors av INNER JOIN vendor_head vh ON vh.vendor_id = av.vendor_id WHERE av.jor_aoq_id = ah.jor_aoq_id)',
+            'department' => 'ah.department',
+            'requestor'  => 'ah.requestor'
+        );
+        $req   = $this->input->get('sort', TRUE);
+        $sort  = isset($sort_map[$req]) ? $sort_map[$req] : 'ah.aoq_date';
+        $order = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+        
+        $where = "(ah.saved='1' OR ah.draft='1') AND ah.served = '0' AND ah.cancelled='0'";
+
+        if ($search != '') {
+            $search = trim(str_ireplace(COMPANY, '', $search), '- ');
+            $search = $this->db->escape_like_str($search);
+            $where .= " AND (ah.aoq_date LIKE '%$search%'
+                OR jh.jo_no LIKE '%$search%'
+                OR ah.purpose LIKE '%$search%'
+                OR ah.requestor LIKE '%$search%'
+                OR ah.department LIKE '%$search%'
+                OR EXISTS (SELECT 1 FROM jor_aoq_vendors av
+                    INNER JOIN vendor_head vh ON vh.vendor_id = av.vendor_id
+                    WHERE av.jor_aoq_id = ah.jor_aoq_id AND vh.vendor_name LIKE '%$search%'))";
+        }
+
+        $count = $this->super_model->count_custom_query("SELECT ah.jor_aoq_id FROM jor_aoq_head ah INNER JOIN jor_head jh ON jh.jor_id = ah.jor_id WHERE $where");
+
         if($count!=0){
-            foreach($this->super_model->select_custom_where("jor_aoq_head", "(saved='1' OR draft='1') AND served = '0' AND cancelled='0'") AS $list){
+            foreach($this->super_model->custom_query("SELECT ah.* FROM jor_aoq_head ah INNER JOIN jor_head jh ON jh.jor_id = ah.jor_id WHERE $where ORDER BY $sort $order LIMIT $limit OFFSET $offset") AS $list){
                 $rows = $this->super_model->count_rows_where("jor_aoq_vendors","jor_aoq_id",$list->jor_aoq_id);
                 $supplier='';
                 $not_recom='';
@@ -84,32 +176,22 @@ class Joaoq extends CI_Controller {
                             $supplier.="<span style='background-color:#b5e61d;'>-".$this->super_model->select_column_where('vendor_head','vendor_name','vendor_id', $offer->vendor_id). "</span><br> ";
 
                         $not_recom .= "vendor_id != '$offer->vendor_id' AND ";
-                        }
-                       
+                        }                       
                     }
-                     
                 }
-               // / $not_recom=substr($not_recom, 0, -4);
-                  // echo $not_recom;
-                 $not_recom .= " jor_aoq_id='$list->jor_aoq_id' ";
-                  foreach($this->super_model->select_custom_where("jor_aoq_vendors", $not_recom) AS $offer1){
-                        
-                    $supplier.="-".$this->super_model->select_column_where('vendor_head','vendor_name','vendor_id', $offer1->vendor_id). "<br> ";
+                $not_recom .= " jor_aoq_id='$list->jor_aoq_id' ";
+                foreach($this->super_model->select_custom_where("jor_aoq_vendors", $not_recom) AS $offer1){
+                    
+                $supplier.="-".$this->super_model->select_column_where('vendor_head','vendor_name','vendor_id', $offer1->vendor_id). "<br> ";
                 
                  }
 
-                // echo $supplier;
-               // $sup = substr($supplier, 0, -2);
                 $jo_no=$this->super_model->select_column_where("jor_head", "jo_no", "jor_id", $list->jor_id);
-                /*if($jo!=''){
-                    $jo_no=$jo;
-                }else{
-                    $jo_no=$this->super_model->select_column_where("jor_head", "user_jo_no", "jor_id", $list->jor_id);
-                }*/
+                
                 $data['heads'][]=array(
                     'jor_aoq_id'=>$list->jor_aoq_id,
                     'date'=>$list->aoq_date,
-                    'jo_no'=>$jo_no,
+                    'jo_no'=>htmlspecialchars($jo_no) . "-" . COMPANY,
                     'supplier'=>$supplier,
                     'department'=>$list->department,
                     'requestor'=>$list->requestor,
@@ -123,9 +205,14 @@ class Joaoq extends CI_Controller {
         } else {
             $data['heads']=array();
         }
-        $this->load->view('joaoq/joaoq_list',$data);
-        $this->load->view('template/footer');
-    }  
+
+        $rows = $data['heads'];
+
+        echo json_encode(array(
+            'total' => $count,
+            'rows'  => $rows
+        ));
+    }
 
     public function update_served(){
         $aoq_id=$this->uri->segment(3);
@@ -211,6 +298,9 @@ class Joaoq extends CI_Controller {
 
     public function add_aoq(){
         $rfq = $this->input->post('rfq');
+        if (empty($rfq) || !is_array($rfq)) {
+            redirect(base_url().'jorfq/jo_rfq_list');   // your JO RFQ list page URL
+        }
         
         $rfq_id1 = $rfq[0];
         //echo $rfq_id1;
