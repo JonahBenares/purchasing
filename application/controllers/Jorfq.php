@@ -44,41 +44,112 @@ class Jorfq extends CI_Controller {
 	public function jorfq_list(){
         $this->load->view('template/header');
         $this->load->view('template/navbar');
-        $head_count = $this->super_model->count_custom_query("SELECT rh.* FROM jo_rfq_head rh INNER JOIN jor_head jh ON rh.jor_id = jh.jor_id WHERE jh.cancelled='0' AND rh.served='0' AND rh.cancelled = '0'");
-        if($head_count!=0){
-            foreach($this->super_model->custom_query("SELECT rh.* FROM jo_rfq_head rh INNER JOIN jor_head jh ON rh.jor_id = jh.jor_id WHERE jh.cancelled='0' AND rh.served='0' AND rh.cancelled = '0'") AS $jorfq){
-                $jo_no=$this->super_model->select_column_where("jor_head", "jo_no", "jor_id", $jorfq->jor_id);
-                /*if($jo!=''){
-                    $jo_no=$jo;
-                }else{
-                    $jo_no=$this->super_model->select_column_where("jor_head","user_jo_no","jor_id",$jorfq->jor_id);
-                }*/
-                $data['head'][]= array(
+        // $head_count = $this->super_model->count_custom_query("SELECT rh.* FROM jo_rfq_head rh INNER JOIN jor_head jh ON rh.jor_id = jh.jor_id WHERE jh.cancelled='0' AND rh.served='0' AND rh.cancelled = '0'");
+        // if($head_count!=0){
+        //     foreach($this->super_model->custom_query("SELECT rh.* FROM jo_rfq_head rh INNER JOIN jor_head jh ON rh.jor_id = jh.jor_id WHERE jh.cancelled='0' AND rh.served='0' AND rh.cancelled = '0'") AS $jorfq){
+        //         $jo_no=$this->super_model->select_column_where("jor_head", "jo_no", "jor_id", $jorfq->jor_id);
+        //         /*if($jo!=''){
+        //             $jo_no=$jo;
+        //         }else{
+        //             $jo_no=$this->super_model->select_column_where("jor_head","user_jo_no","jor_id",$jorfq->jor_id);
+        //         }*/
+        //         $data['head'][]= array(
+        //             'jo_rfq_id'=>$jorfq->jo_rfq_id,
+        //             'jo_rfq_no'=>$jorfq->jo_rfq_no,
+        //             'jor_id'=>$jorfq->jor_id,
+        //             'rfq_date'=>$jorfq->rfq_date,
+        //             'jo_no'=>$jo_no,
+        //             'notes'=>$jorfq->notes,
+        //             'vendor'=>$this->super_model->select_column_where("vendor_head", "vendor_name", "vendor_id", $jorfq->vendor_id),
+        //             'completed'=>$jorfq->completed
+                    
+        //         );
+        //     }
+
+        //     foreach($this->super_model->custom_query("SELECT rd.* FROM jo_rfq_details rd INNER JOIN jor_items ji ON ji.jor_items_id = rd.jor_items_id WHERE ji.cancelled='0'") AS $it){
+        //         $data['items'][] = array(
+        //             'jo_rfq_id'=>$it->jo_rfq_id,
+        //             'item'=>$it->scope_of_work,
+        //         );
+        //     }
+        // }else{
+        //     $data['head']=array();
+        //     $data['items']=array();
+        // }   
+        // $this->load->view('jorfq/jorfq_list',$data);
+        $this->load->view('jorfq/jorfq_list');
+        $this->load->view('template/footer');
+    }
+
+    public function jo_rfq_list_data(){
+        $limit  = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+        if ($limit <= 0)  $limit = 100;
+        if ($offset < 0)  $offset = 0;
+
+        $search = trim($this->input->get('search', TRUE));
+
+        $allowed_sort = array('jo_rfq_no', 'rfq_date');
+        $sort  = $this->input->get('sort', TRUE);
+        $order = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+
+        if ($sort == 'jo_no') {
+            $order_by = "jh.jo_no $order";
+        } elseif ($sort == 'vendor') {
+            $order_by = "(SELECT vh.vendor_name FROM vendor_head vh WHERE vh.vendor_id = rh.vendor_id) $order";
+        } elseif ($sort == 'item') {
+            $order_by = "(SELECT MIN(rd.scope_of_work) FROM jo_rfq_details rd WHERE rd.jo_rfq_id = rh.jo_rfq_id) $order";
+        } elseif (in_array($sort, $allowed_sort)) {
+            $order_by = "rh.$sort $order";
+        } else {
+            $order_by = "rh.completed ASC, rh.jor_id ASC, rh.grouping_id ASC, rh.jo_rfq_no ASC";
+        }
+
+        $where = "jh.cancelled='0' AND rh.served='0' AND rh.cancelled='0'";
+
+        if ($search != '') {
+            $search = trim(str_ireplace('-' . COMPANY, '', $search), '- ');
+            $search = $this->db->escape_like_str($search);
+            $where .= " AND (rh.jo_rfq_no LIKE '%$search%'
+                OR jh.jo_no LIKE '%$search%'
+                OR rh.rfq_date LIKE '%$search%'
+                OR rh.vendor_id IN (SELECT vendor_id FROM vendor_head WHERE vendor_name LIKE '%$search%')
+                OR rh.jo_rfq_id IN (SELECT jo_rfq_id FROM jo_rfq_details WHERE scope_of_work LIKE '%$search%'))";
+        }
+
+        // total for pagination
+        $total = $this->super_model->count_custom_query("SELECT rh.jo_rfq_id FROM jo_rfq_head rh INNER JOIN jor_head jh ON rh.jor_id = jh.jor_id WHERE $where");
+
+        $data['head'] = array();
+
+        if($total!=0){
+
+            foreach($this->super_model->custom_query("SELECT rh.* FROM jo_rfq_head rh INNER JOIN jor_head jh ON rh.jor_id = jh.jor_id WHERE $where ORDER BY $order_by LIMIT $limit OFFSET $offset") AS $jorfq){
+
+                $it = '';
+                foreach($this->super_model->custom_query("SELECT rd.scope_of_work FROM jo_rfq_details rd INNER JOIN jor_items ji ON ji.jor_items_id = rd.jor_items_id WHERE rd.jo_rfq_id = '$jorfq->jo_rfq_id' AND ji.cancelled = '0'") AS $items){
+                    $it .= ' - ' . $items->scope_of_work . "<br>";
+                }
+
+                $data['head'][] = array(
                     'jo_rfq_id'=>$jorfq->jo_rfq_id,
                     'jo_rfq_no'=>$jorfq->jo_rfq_no,
                     'jor_id'=>$jorfq->jor_id,
-                    'rfq_date'=>$jorfq->rfq_date,
-                    'jo_no'=>$jo_no,
-                    'notes'=>$jorfq->notes,
+                    'jo_no'=>htmlspecialchars($this->super_model->select_column_where("jor_head", "jo_no", "jor_id", $jorfq->jor_id)) . "-" . COMPANY,
                     'vendor'=>$this->super_model->select_column_where("vendor_head", "vendor_name", "vendor_id", $jorfq->vendor_id),
-                    'completed'=>$jorfq->completed
-                    
+                    'rfq_date'=>date("m.j.y", strtotime($jorfq->rfq_date)),
+                    'notes'=>$jorfq->notes,
+                    'completed'=>$jorfq->completed,
+                    'item'=>$it
                 );
             }
+        }
 
-            foreach($this->super_model->custom_query("SELECT rd.* FROM jo_rfq_details rd INNER JOIN jor_items ji ON ji.jor_items_id = rd.jor_items_id WHERE ji.cancelled='0'") AS $it){
-                $data['items'][] = array(
-                    'jo_rfq_id'=>$it->jo_rfq_id,
-                    'item'=>$it->scope_of_work,
-                );
-            }
-        }else{
-            $data['head']=array();
-            $data['items']=array();
-        }   
-        $this->load->view('jorfq/jorfq_list',$data);
-        $this->load->view('template/footer');
-    }  
+        echo json_encode(array(
+            'total' => $total,
+            'rows'  => $data['head']
+        ));
+    }
 
     public function complete_rfq(){
          $jo_rfq_id=$this->uri->segment(3);

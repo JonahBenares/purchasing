@@ -1,18 +1,35 @@
 <script type="text/javascript">
-    $( document ).ready(function() {
-        $("#createAOQ").attr("disabled", true);
-        var $checkboxes = $('input[type="checkbox"]');
-        $checkboxes.change(function(){
-            var countCheckedCheckboxes = $checkboxes.filter(':checked').length;
-            if(countCheckedCheckboxes  > 5){
-               this.checked = false;
-               alert('You can only choose up to 5 RFQs.');
-            } 
-             if(countCheckedCheckboxes  >= 1){
-                $('#createAOQ').removeAttr("disabled");
-             }
-        });
-     });
+    // $( document ).ready(function() {
+    //     $("#createAOQ").attr("disabled", true);
+    //     var $checkboxes = $('input[type="checkbox"]');
+    //     $checkboxes.change(function(){
+    //         var countCheckedCheckboxes = $checkboxes.filter(':checked').length;
+    //         if(countCheckedCheckboxes  > 5){
+    //            this.checked = false;
+    //            alert('You can only choose up to 5 RFQs.');
+    //         } 
+    //          if(countCheckedCheckboxes  >= 1){
+    //             $('#createAOQ').removeAttr("disabled");
+    //          }
+    //     });
+    //  });
+
+    $(document).ready(function () {
+        $("#createAOQ").prop("disabled", true);
+    });
+
+    function updateAOQ() {
+        var count = $('input.rfq_list:checked').length;
+        $('#createAOQ').prop('disabled', count < 1);
+    }
+
+    $(document).on('change', 'input.rfq_list', function () {
+        if ($('input.rfq_list:checked').length > 5) {
+            this.checked = false;
+            alert('You can only choose up to 5 RFQs.');
+        }
+        updateAOQ();
+    });
 
     $(document).on("click", "#addnotes_button", function () {
          var jo_rfq_id = $(this).attr("data-id");
@@ -25,6 +42,32 @@
 
     });
 </script>
+
+<style>
+    #table tbody td:nth-child(6) { font-size: 12px; }
+
+    .fixed-table-loading { display: none !important; }
+    .fixed-table-toolbar .search input {
+        width: 310px;
+        height: 38px;
+        padding: 6px 16px;
+        border: 1px solid #ccc;
+        border-radius: 20px;
+        box-shadow: none;
+    }
+    .fixed-table-toolbar .search input:focus {
+        border-color: #4a90e2;
+        box-shadow: 0 0 0 .2rem rgba(74,144,226,.25);
+        outline: none;
+    }
+    .bootstrap-table .table > thead > tr > th .sortable,
+    .bootstrap-table .table > thead > tr > th .sortable.both,
+    .bootstrap-table .table > thead > tr > th .sortable.asc,
+    .bootstrap-table .table > thead > tr > th .sortable.desc {
+        background-image: none !important;
+        padding-right: 8px !important;
+    }
+</style>
 
 
     <div id="cancelRFQ" class="modal modal-adminpro-general default-popup-PrimaryModal fade" role="dialog">
@@ -122,20 +165,20 @@
                            
                             <div class="sparkline8-graph">
                                 <div class="datatable-dashv1-list custom-datatable-overright">
-                                    <table class="table table-bordered table-hover" id="rfqtable">
+                                    <table class="table table-bordered table-hover" id="table" data-toggle="table" data-url="<?php echo base_url(); ?>jorfq/jo_rfq_list_data" data-side-pagination="server" data-pagination="true" data-search="true" data-page-size="20" data-page-list="[20, 50, 100]"  data-pagination-v-align="both" data-smart-display="false">
                                         <thead>
                                             <tr>
-                                                <th width="5%"><input type="checkbox" class="form-control" name="" onClick="toggle_multi(this)"></th>
-                                                <th width="13%">RFQ #</th>
-                                                <th width="10%">JOR #</th>
-                                                <th>Vendor</th>
-                                                <th width="10%">RFQ Date</th>
-                                                <th width="25%">Scope of Work</th>
-                                                <th width="10%">Notes</th>
-                                                <th width="15%"><center><span class="fa fa-bars"></span></center></th>
+                                                <th data-field="jo_rfq_id" data-sortable="false" data-width="5%" data-formatter="checkFormatter"><input type="checkbox" class="form-control" name="" onClick="toggle_multi(this)"></th>
+                                                <th data-field="jo_rfq_no" data-width="13%">RFQ #</th>
+                                                <th data-field="jo_no" data-width="10%">JOR #</th>
+                                                <th data-field="vendor">Vendor</th>
+                                                <th data-field="rfq_date" data-width="10%">RFQ Date</th>
+                                                <th data-field="item" data-width="25%">Scope of Work</th>
+                                                <th data-field="notes" data-width="10%">Notes</th>
+                                                <th data-field="jo_rfq_id" data-sortable="false" data-width="15%" data-formatter="actionFormatter"><center><span class="fa fa-bars"></span></center></th>
                                             </tr>
                                         </thead>
-                                        <tbody>
+                                        <!-- <tbody>
                                         <?php
                                         if(!empty($head)){
                                             foreach($head AS $h){ ?>
@@ -158,7 +201,7 @@
                                                  }  }?>
                                             </td>
                                              <td><?php echo $h['notes'];?></td>
-                                                <!-- <td><small></small></td> -->
+                                                 <td><small></small></td> 
                                                 <td>
                                                     <center>
                                                         <a href="<?php echo base_url(); ?>jorfq/jorfq_outgoing/<?php echo $h['jo_rfq_id']?>" target='_blank' class="btn btn-custon-three btn-warning btn-xs" title="View RFQ Complete">
@@ -179,7 +222,7 @@
                                                 </td>
                                             </tr> 
                                             <?php } }   ?>                                 
-                                        </tbody>
+                                        </tbody> -->
                                     </table>
                                 </div>                           
                             </div>
@@ -191,3 +234,50 @@
     </div>
 
     <!-- Data table area End-->
+
+    <script>
+  var baseUrl = "<?php echo base_url(); ?>";
+  
+  function esc(s) {
+      return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function checkFormatter(value, row, index) {
+      var id = esc(row.jo_rfq_id);
+
+      if (row.completed == 1) {
+        return '<input type="checkbox" class="form-control rfq_list" name="rfq[]" value="' + id + '">';
+      } 
+      return '';
+  }
+
+  function actionFormatter(value, row, index) {
+      var id = esc(row.jo_rfq_id);
+      var html = '<center>'
+          + '<a href="' + baseUrl + 'jorfq/jorfq_outgoing' + id + '" target=\'_blank\' class="btn btn-custon-three btn-warning btn-xs" title="View RFQ Complete">'
+          +     '<span class="fa fa-eye"></span>'
+          + '</a> '
+          + '<a class="reviseRFQ btn btn-custon-three btn-secondary btn-xs" title="Add Notes" data-toggle="modal" data-target="#addnotes" id="addnotes_button" data-id="' + id + '">'
+          +     '<span class="fa fa-plus"></span>'
+          + '</a> ';
+
+        if (row.completed == 0) {
+            html += '<a href="'+ baseUrl +'jorfq/complete_rfq/' + id + '"class="cancelRFQ btn btn-custon-three btn-info btn-xs"  onclick="return confirm(\'Are you sure?\')">'
+                + '<span class="fa fa-check" title="Canvass Complete"></span>'
+                + '</a>';
+
+        }
+
+    html += '<a class="cancelRFQ btn btn-custon-three btn-danger btn-xs cancelRFQ" data-toggle="modal" data-target="#cancelRFQ" data-id="' + id + '">'
+        + '<span class="fa fa-ban" title="Cancel"></span>'
+        + '</a>'
+        + '<a href="'+ baseUrl + 'jorfq/served_jorfq/' + id + '" class="btn btn-custon-three btn-success btn-xs" onclick="return confirm(\'Are you sure this RFQ is already served?\')" title="Served">'
+        + '<span class=" fa fa-archive"></span>'
+        + '</a>'
+        + '</center>';
+
+    return html;
+  }
+  </script>
