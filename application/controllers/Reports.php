@@ -1840,9 +1840,9 @@ class Reports extends CI_Controller {
              $data['date']=$date;
         // }*/
         // $po_date = date('Y-m', strtotime($date));
-        // $data['pr_no1']=$this->super_model->select_custom_where('pr_head',"cancelled='0'");
+        $data['pr_no1']=$this->super_model->custom_query("SELECT * FROM pr_head prh INNER JOIN po_pr pp ON prh.pr_id = pp.pr_id INNER JOIN po_head poh ON poh.po_id = pp.po_id WHERE poh.cancelled = 0 AND prh.cancelled = 0 AND poh.po_date LIKE '%2025%';");
         // $data['employees']=$this->super_model->select_all_order_by('employees',"employee_name",'ASC');
-        // $data['vendors']=$this->super_model->select_all_order_by('vendor_head',"vendor_name",'ASC');
+        $data['vendors']=$this->super_model->select_all_order_by('vendor_head',"vendor_name",'ASC');
         // $data['items']=$this->super_model->select_all_order_by('item',"item_name",'ASC');
         // foreach($this->super_model->select_custom_where("po_head","po_date LIKE '%$date%' GROUP BY po_id") AS $p){
         //     $terms =  $this->super_model->select_column_where('vendor_head','terms','vendor_id',$p->vendor_id);
@@ -1937,27 +1937,35 @@ class Reports extends CI_Controller {
     }
 
     public function po_report_data(){
-        $controller_name = 'po_report';   // fixed: segment(2) is 'po_report_data' here and would change pr_item_status
-        $year1  = $this->uri->segment(3);
-        $month1 = $this->uri->segment(4);
+        $controller_name = 'po_report';   // fixed: segment(2) would be 'po_report_data' here
+
+        // 1. YEAR / MONTH (query string first, URL segments as fallback)
+        $year1  = $this->input->get('year');
+        $month1 = $this->input->get('month');
+        if (empty($year1))  $year1  = $this->uri->segment(3);
+        if (empty($month1)) $month1 = $this->uri->segment(4);
         $year   = !empty($year1)  ? $year1  : "null";
         $month  = !empty($month1) ? $month1 : "null";
 
         $date = ($month != 'null') ? $year."-".$month : $year;
         $date = $this->db->escape_like_str($date);
 
+        // 2. PAGING
         $limit  = (int)$this->input->get('limit');
         $offset = (int)$this->input->get('offset');
         if ($limit <= 0)  $limit = 20;
         if ($offset < 0)  $offset = 0;
 
-        $search = trim($this->input->get('search', TRUE));
+        // 3. WHERE: period
         $where = "ph.po_date LIKE '%$date%'";
 
+        // 4. WHERE: the table's search box
+        $search = trim($this->input->get('search', TRUE));
+
         if ($search != '') {
-            $search = trim(str_ireplace(COMPANY, '', $search), '- ');
+            $search = trim(str_ireplace('-' . COMPANY, '', $search), '- ');
             $search = $this->db->escape_like_str($search);
-            $num    = str_replace(',', '', $search);   // so "1,500.00" matches a stored 1500.00
+            $num    = str_replace(',', '', $search);
 
             $where .= " AND (prh.pr_no LIKE '%$search%'
                 OR ph.po_no LIKE '%$search%'
@@ -1973,19 +1981,40 @@ class Reports extends CI_Controller {
                 OR (pi.delivered_quantity * pi.unit_price) LIKE '%$num%')";
         }
 
+        // 5. WHERE: the Filter modal
+        $f_pr  = (int)$this->input->get('pr_no');        // dropdown sends pr_id
+        $f_sup = (int)$this->input->get('supplier');     // dropdown sends vendor_id
+        $f_dat = (string)$this->input->get('date_po', TRUE);
+        $f_pon = $this->db->escape_like_str(trim(str_ireplace('-' . COMPANY, '', (string)$this->input->get('po_no', TRUE)), '- '));
+        $f_pur = $this->db->escape_like_str(trim((string)$this->input->get('purpose', TRUE)));
+        $f_end = $this->db->escape_like_str(trim((string)$this->input->get('enduse', TRUE)));
+        $f_req = $this->db->escape_like_str(trim((string)$this->input->get('requestor', TRUE)));
+        $f_des = $this->db->escape_like_str(trim((string)$this->input->get('description', TRUE)));
+
+        if ($f_pr  > 0)   $where .= " AND pr.pr_id = $f_pr";
+        if ($f_sup > 0)   $where .= " AND ph.vendor_id = $f_sup";
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $f_dat)) {
+            $where .= " AND ph.po_date >= '$f_dat' AND ph.po_date < DATE_ADD('$f_dat', INTERVAL 1 DAY)";
+        }
+        if ($f_pon != '') $where .= " AND ph.po_no LIKE '%$f_pon%'";
+        if ($f_pur != '') $where .= " AND pr.purpose LIKE '%$f_pur%'";
+        if ($f_end != '') $where .= " AND pr.enduse LIKE '%$f_end%'";
+        if ($f_req != '') $where .= " AND pr.requestor LIKE '%$f_req%'";
+        if ($f_des != '') $where .= " AND (it.item_name LIKE '%$f_des%' OR it.item_specs LIKE '%$f_des%' OR pi.offer LIKE '%$f_des%')";
+
+        // 6. TOTAL (same joins and WHERE as the page query)
         $count = $this->super_model->count_custom_query("SELECT pi.po_items_id FROM po_head ph INNER JOIN po_pr pr ON pr.po_id = ph.po_id INNER JOIN po_items pi ON pi.po_id = ph.po_id LEFT JOIN pr_head prh ON prh.pr_id = pr.pr_id LEFT JOIN item it ON it.item_id = pi.item_id LEFT JOIN vendor_head vh ON vh.vendor_id = ph.vendor_id WHERE $where");
 
+        // 7. ROWS: one page, then your three nested loops
         $data['po'] = array();
 
         foreach($this->super_model->custom_query("SELECT ph.po_id, pr.pr_id, pi.po_items_id, ph.vendor_id FROM po_head ph INNER JOIN po_pr pr ON pr.po_id = ph.po_id INNER JOIN po_items pi ON pi.po_id = ph.po_id LEFT JOIN pr_head prh ON prh.pr_id = pr.pr_id LEFT JOIN item it ON it.item_id = pi.item_id LEFT JOIN vendor_head vh ON vh.vendor_id = ph.vendor_id WHERE $where ORDER BY ph.po_id ASC, pr.pr_id ASC, pi.po_items_id ASC LIMIT $limit OFFSET $offset") AS $r){
 
-            foreach($this->super_model->custom_query("SELECT * FROM po_head ph INNER JOIN vendor_head vh ON ph.vendor_id = vh.vendor_id 
-                WHERE ph.po_id = $r->po_id") AS $p){
+            foreach($this->super_model->custom_query("SELECT * FROM po_head ph INNER JOIN vendor_head vh ON ph.vendor_id = vh.vendor_id WHERE ph.po_id = $r->po_id") AS $p){
                 $terms    = $p->terms;
                 $supplier = $p->vendor_name;
 
-                foreach($this->super_model->custom_query("SELECT * FROM po_pr pp INNER JOIN pr_head ph ON pp.pr_id = ph.pr_id 
-                    WHERE pp.po_id = $r->po_id AND ph.pr_id = $r->pr_id") AS $pr){
+                foreach($this->super_model->custom_query("SELECT * FROM po_pr pp INNER JOIN pr_head ph ON pp.pr_id = ph.pr_id WHERE pp.po_id = $r->po_id AND ph.pr_id = $r->pr_id") AS $pr){
                     $pr_no = $pr->pr_no;
 
                     foreach($this->super_model->custom_query("SELECT pi.*, it.item_name, it.item_specs FROM po_items pi LEFT JOIN item it ON pi.item_id = it.item_id WHERE pi.po_items_id = $r->po_items_id") AS $i){
@@ -2024,6 +2053,7 @@ class Reports extends CI_Controller {
             }
         }
 
+        // 8. OUTPUT
         header('Content-Type: application/json');
         echo json_encode(array(
             'total' => $count,

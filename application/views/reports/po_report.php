@@ -32,7 +32,7 @@
                         <a class="close" data-dismiss="modal" href="#"><i class="fa fa-close"></i></a>
                     </div>
                 </div>
-                <form method="POST" action = "<?php echo base_url();?>reports/search_po/<?php echo $year;?>/<?php echo $month;?>">
+                <form id="filterForm" method="POST" action="<?php echo base_url();?>reports/search_po/<?php echo $year;?>/<?php echo $month;?>">
                     <div class="modal-body-lowpad">                        
                         <div class="form-group">
                             <p class="m-b-0">PR No:</p>
@@ -90,9 +90,9 @@
                         </div>
                         <input type="hidden" name="month" value = "<?php echo $month; ?>">            
                         <input type="hidden" name="year" value = "<?php echo $year; ?>">                
-                        <center>                           
-                            <input type = "submit" class="btn btn-custon-three btn-primary btn-block" value = "Proceed">
-                            <!-- <a href="<?php echo base_url(); ?>index.php/pr/purchase_request">Proceed</a> -->
+                        <center>
+                            <input type="submit" class="btn btn-custon-three btn-primary btn-block" value="Proceed">
+                            <button type="button" id="resetFilters" class="btn btn-custon-three btn-default btn-block">Clear</button>
                         </center>
                     </div>
                 </form>
@@ -111,15 +111,9 @@
                                 </h1>
                                 <small class="p-l-25">&nbsp;PURCHASE ORDER</small> 
                                 <div class="sparkline8-outline-icon">
-                                    <?php if(!empty($filt)){ ?>
-                                        <a href="<?php echo base_url(); ?>reports/export_po/<?php echo $year; ?>/<?php echo $month; ?>/<?php echo $pr_no; ?>/<?php echo $date_po; ?>/<?php echo $po_no; ?>/<?php echo $purpose; ?>/<?php echo $enduse; ?>/<?php echo $requestor; ?>/<?php echo $description; ?>/<?php echo $supplier; ?>" class="btn btn-custon-three btn-info"> 
+                                        <a id="exportLink" href="<?php echo base_url(); ?>reports/export_po/<?php echo $year; ?>/<?php echo $month; ?>" class="btn btn-custon-three btn-info"> 
                                             <span class="fa fa-upload"></span> Export to Excel
                                         </a>
-                                    <?php } else { ?>
-                                        <a href="<?php echo base_url(); ?>reports/export_po/<?php echo $year; ?>/<?php echo $month; ?>" class="btn btn-custon-three btn-info"> 
-                                            <span class="fa fa-upload"></span> Export to Excel
-                                        </a>
-                                    <?php } ?>
                                     <a type='button' class="btn btn-custon-three btn-success"  data-toggle="modal" data-target="#filter_pr"> 
                                         <span class="fa fa-filter p-l-0"></span> Filter
                                     </a>
@@ -131,8 +125,9 @@
                         <?php } ?>      
                         <div class="sparkline8-graph" >
                             <div class="datatable-dashv1-list custom-datatable-overright" style="overflow-x: scroll;">
-                                <table id="table" data-toggle="table" data-url="<?php echo base_url(); ?>reports/po_report_data/<?php echo $year; ?>/<?php echo $month; ?>" data-side-pagination="server" data-pagination="true" data-search="true" data-toolbar="#toolbar" data-row-style="rowStyle" data-pagination-v-align="both" data-smart-display="false" data-page-size="20" 
-                                    data-page-list="20,50,100">
+                                <table id="table" data-toggle="table" data-url="<?php echo base_url(); ?>reports/po_report_data/<?php echo $year; ?>/<?php echo $month; ?>" data-side-pagination="server" data-pagination="true" data-search="true" data-toolbar="#toolbar" data-row-style="rowStyle" 
+                                    data-pagination-v-align="both" data-smart-display="false" data-page-size="20" data-page-list="20,50,100" data-escape="false"
+                                    data-query-params="queryParams">
                                     <thead>
                                         <tr>
                                             <th data-field="pr_no">PR No.</th>
@@ -234,35 +229,80 @@
         }
 
         $('.select2').select2();
-    </script>
     
-    <!-- Data table area End-->
+    
+    // <!-- Data table area End-->
 
-    <script>
-   function rowStyle(row, index) {
-        var qty    = parseFloat(row.qty)    || 0;
-        var po_qty = parseFloat(row.po_qty) || 0;
-        var status = String(row.status || '').trim().toLowerCase();
-        var cls = '';
+        var baseUrl = "<?php echo base_url(); ?>";
+        var year    = "<?php echo $year; ?>";
+        var month   = "<?php echo $month; ?>";
+        var filters = {};     // what the user picked in the Filter modal
 
-        // status-based (second block)
-        if (status === 'fully delivered') {
-            cls = 'green';
-        } else if (status === 'partially delivered') {
-            cls = 'yellow';
-        } else if (status === 'cancelled' || status === 'partially delivered / cancelled') {
-            cls = 'cd';
-        } else if (status.indexOf('po issued') !== -1) {
-            cls = 'peach';
-        // flag-based (first block), used when no status matched
-        } else if (row.served == '1' && po_qty > qty) {
-            cls = 'pi';
-        } else if (row.served == '1') {
-            cls = 'fd';
-        } else if (row.cancelled == '1') {
-            cls = 'cd';
+        // 1) sent with every table request (page change, sort, search)
+        function queryParams(params) {
+            return $.extend(params, filters);
         }
 
-        return { classes: cls };
-    }
-</script>
+        // 2) the Export link, built in the same segment order your export_po uses
+        function exportUrl() {
+            var url = baseUrl + 'reports/export_po/' + year + '/' + month;
+            if ($.isEmptyObject(filters)) return url;
+            var keys = ['pr_no','date_po','po_no','purpose','enduse','requestor','description','supplier'];
+            $.each(keys, function (i, k) {
+                url += '/' + (filters[k] ? encodeURIComponent(filters[k]) : 'null');
+            });
+            return url;
+        }
+
+        // 3) Proceed: store the filters, reload the table, update Export
+        $('#filterForm').on('submit', function (e) {
+            e.preventDefault();
+            filters = {};
+            $.each($(this).serializeArray(), function (i, f) {
+                if (f.value !== '' && f.name !== 'month' && f.name !== 'year') {
+                    filters[f.name] = f.value;
+                }
+            });
+            $('#exportLink').attr('href', exportUrl());
+            $('#table').bootstrapTable('refresh', {pageNumber: 1});
+            $('#filter_pr').modal('hide');
+        });
+
+        // 4) Clear
+        $('#resetFilters').on('click', function () {
+            filters = {};
+            $('#filterForm')[0].reset();
+            $('#filterForm .selectpicker').selectpicker('refresh');
+            $('#exportLink').attr('href', exportUrl());
+            $('#table').bootstrapTable('refresh', {pageNumber: 1});
+            $('#filter_pr').modal('hide');
+        });
+
+        
+       function rowStyle(row, index) {
+            var qty    = parseFloat(row.qty)    || 0;
+            var po_qty = parseFloat(row.po_qty) || 0;
+            var status = String(row.status || '').trim().toLowerCase();
+            var cls = '';
+
+            // status-based (second block)
+            if (status === 'fully delivered') {
+                cls = 'green';
+            } else if (status === 'partially delivered') {
+                cls = 'yellow';
+            } else if (status === 'cancelled' || status === 'partially delivered / cancelled') {
+                cls = 'cd';
+            } else if (status.indexOf('po issued') !== -1) {
+                cls = 'peach';
+            // flag-based (first block), used when no status matched
+            } else if (row.served == '1' && po_qty > qty) {
+                cls = 'pi';
+            } else if (row.served == '1') {
+                cls = 'fd';
+            } else if (row.cancelled == '1') {
+                cls = 'cd';
+            }
+
+            return { classes: cls };
+        }
+    </script>
