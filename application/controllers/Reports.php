@@ -125,139 +125,412 @@ class Reports extends CI_Controller {
              $date = $year;
              $data['date']=$date;
         }*/
-        $data['pr_no_1']=$this->super_model->select_custom_where('pr_head',"cancelled='0'");
+        $data['pr_no_1']=$this->super_model->custom_query("SELECT * FROM pr_head WHERE cancelled = 0 AND date_prepared LIKE '%$date%'");
         $data['company']=$this->super_model->select_all_order_by("company","company_name","ASC");
         $data['supplier']=$this->super_model->select_all_order_by("vendor_head","vendor_name","ASC");
         $data['terms']=$this->super_model->select_all_order_by("terms","terms","ASC");
         $data['proj_act']=$this->super_model->select_custom_where("project_activity","status='Active' ORDER BY proj_activity ASC");
-        foreach($this->super_model->custom_query("SELECT pd.*, ph.* FROM pr_details pd INNER JOIN pr_head ph ON pd.pr_id = ph.pr_id WHERE ph.date_prepared LIKE '$date%' ORDER BY ph.date_prepared DESC, pd.item_no ASC") AS $pr){
-            //echo $pr->wh_stocks;
+        //     $current_qty='';
+        //     $revision_no = $this->super_model->select_column_where("po_head","revision_no","po_id",$po_id);
+        // foreach($this->super_model->custom_query("SELECT pd.*, ph.* FROM pr_details pd INNER JOIN pr_head ph ON pd.pr_id = ph.pr_id WHERE ph.date_prepared LIKE '$date%' ORDER BY ph.date_prepared DESC, pd.item_no ASC") AS $pr){
+        //     //echo $pr->wh_stocks;
 
-            $count_number_po = $this->super_model->count_custom_where("po_items", "pr_details_id = '$pr->pr_details_id'");
+        //     $count_number_po = $this->super_model->count_custom_where("po_items", "pr_details_id = '$pr->pr_details_id'");
            
-            $recom_unit_price = $this->super_model->select_column_where('aoq_offers', 'unit_price', 'pr_details_id', $pr->pr_details_id);
-            $po_offer_id = $this->super_model->select_column_where('po_items', 'aoq_offer_id', 'pr_details_id', $pr->pr_details_id);
-            $po_items_id = $this->super_model->select_column_where('po_items', 'po_items_id', 'pr_details_id', $pr->pr_details_id);
-            if($po_offer_id==0){
-                $cancelled_items_po = $this->super_model->select_column_where('po_items', 'cancel', 'po_items_id', $po_items_id);
-            }else{
-                $cancelled_items_po = $this->super_model->select_column_where('po_items', 'cancel', 'aoq_offer_id', $po_offer_id);
-            }
-            //$po_id = $this->super_model->select_column_where('po_items', 'po_id', 'pr_details_id', $pr->pr_details_id);
-            if($count_number_po > 1){
-           // echo $pr->pr_details_id . " = " . $count_number_po . "<br>";
-               $po_id = $this->super_model->select_column_innerjoin_where("po_id", "po_items","po_head", "pr_details_id='$pr->pr_details_id' AND cancelled!='1'","po_id");
-            } else {
+        //     $recom_unit_price = $this->super_model->select_column_where('aoq_offers', 'unit_price', 'pr_details_id', $pr->pr_details_id);
+        //     $po_offer_id = $this->super_model->select_column_where('po_items', 'aoq_offer_id', 'pr_details_id', $pr->pr_details_id);
+        //     $po_items_id = $this->super_model->select_column_where('po_items', 'po_items_id', 'pr_details_id', $pr->pr_details_id);
+        //     if($po_offer_id==0){
+        //         $cancelled_items_po = $this->super_model->select_column_where('po_items', 'cancel', 'po_items_id', $po_items_id);
+        //     }else{
+        //         $cancelled_items_po = $this->super_model->select_column_where('po_items', 'cancel', 'aoq_offer_id', $po_offer_id);
+        //     }
+        //     //$po_id = $this->super_model->select_column_where('po_items', 'po_id', 'pr_details_id', $pr->pr_details_id);
+        //     if($count_number_po > 1){
+        //    // echo $pr->pr_details_id . " = " . $count_number_po . "<br>";
+        //        $po_id = $this->super_model->select_column_innerjoin_where("po_id", "po_items","po_head", "pr_details_id='$pr->pr_details_id' AND cancelled!='1'","po_id");
+        //     } else {
 
-            $po_id = $this->super_model->select_column_row_order_limit2("po_id","po_items","pr_details_id", $pr->pr_details_id, "po_id", "DESC", "1");
-            }
-            $cancelled_head_po = $this->super_model->select_column_where('po_head', 'cancelled', 'po_id', $po_id);
-            $sum_po_qty = $this->super_model->custom_query_single("total","SELECT sum(quantity) AS total FROM po_items pi INNER JOIN po_head ph ON  ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'");
-            $sum_delivered_qty = $this->super_model->custom_query_single("deltotal","SELECT sum(delivered_quantity) AS deltotal FROM po_items pi INNER JOIN po_head ph ON  ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'");
-            $company=$this->super_model->select_column_where("company","company_name","company_id",$pr->company_id);
-            $onhold_by = $this->super_model->select_column_where('users',"fullname",'user_id',$pr->onhold_by);
-            $recom_by = $this->super_model->select_column_where('users',"fullname",'user_id',$pr->recom_by);
-            $ver_date_needed=$this->super_model->select_column_where('pr_calendar','ver_date_needed','pr_details_id',$pr->pr_details_id);
-            $pr_calendar_id=$this->super_model->select_column_where('pr_calendar','pr_calendar_id','pr_details_id',$pr->pr_details_id);
-            $estimated_price=$this->super_model->select_column_where('pr_calendar','estimated_price','pr_details_id',$pr->pr_details_id);
-            $proj_act_id=$this->super_model->select_column_where('pr_calendar','proj_act_id','pr_details_id',$pr->pr_details_id);
+        //     $po_id = $this->super_model->select_column_row_order_limit2("po_id","po_items","pr_details_id", $pr->pr_details_id, "po_id", "DESC", "1");
+        //     }
+        //     $cancelled_head_po = $this->super_model->select_column_where('po_head', 'cancelled', 'po_id', $po_id);
+        //     $sum_po_qty = $this->super_model->custom_query_single("total","SELECT sum(quantity) AS total FROM po_items pi INNER JOIN po_head ph ON  ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'");
+        //     $sum_delivered_qty = $this->super_model->custom_query_single("deltotal","SELECT sum(delivered_quantity) AS deltotal FROM po_items pi INNER JOIN po_head ph ON  ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'");
+        //     $company=$this->super_model->select_column_where("company","company_name","company_id",$pr->company_id);
+        //     $onhold_by = $this->super_model->select_column_where('users',"fullname",'user_id',$pr->onhold_by);
+        //     $recom_by = $this->super_model->select_column_where('users',"fullname",'user_id',$pr->recom_by);
+        //     $ver_date_needed=$this->super_model->select_column_where('pr_calendar','ver_date_needed','pr_details_id',$pr->pr_details_id);
+        //     $pr_calendar_id=$this->super_model->select_column_where('pr_calendar','pr_calendar_id','pr_details_id',$pr->pr_details_id);
+        //     $estimated_price=$this->super_model->select_column_where('pr_calendar','estimated_price','pr_details_id',$pr->pr_details_id);
+        //     $proj_act_id=$this->super_model->select_column_where('pr_calendar','proj_act_id','pr_details_id',$pr->pr_details_id);
      
-            $sum_po_issued_qty = $this->super_model->custom_query_single("issued_total","SELECT sum(delivered_quantity) AS issued_total FROM po_items pi INNER JOIN po_head ph ON  ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'");
-            $sum_po_delivered_qty = $this->super_model->custom_query_single("delivered_total","SELECT sum(quantity) AS delivered_total FROM po_items pi INNER JOIN po_head ph ON  ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'");
+        //     $sum_po_issued_qty = $this->super_model->custom_query_single("issued_total","SELECT sum(delivered_quantity) AS issued_total FROM po_items pi INNER JOIN po_head ph ON  ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'");
+        //     $sum_po_delivered_qty = $this->super_model->custom_query_single("delivered_total","SELECT sum(quantity) AS delivered_total FROM po_items pi INNER JOIN po_head ph ON  ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'");
 
         
           
          
-            $unserved_qty=0;
-            $unserved_uom='';  
-            /********************** START STATUS ******************/
+        //     $unserved_qty=0;
+        //     $unserved_uom='';  
+        //     /********************** START STATUS ******************/
          
-            $stat = $this->pr_item_status($pr->pr_details_id,$controller_name,$po_id);
-            $status = $stat['status'];
-            $status_remarks = $stat['remarks'];
+        //     $stat = $this->pr_item_status($pr->pr_details_id,$controller_name,$po_id);
+        //     $status = $stat['status'];
+        //     $status_remarks = $stat['remarks'];
         
-            /********************** END STATUS ********************/
-            $revised='';
-            $current_qty='';
-            $revision_no = $this->super_model->select_column_where("po_head","revision_no","po_id",$po_id);
-            if($revision_no!=0){
-                foreach($this->super_model->custom_query("SELECT delivered_quantity, uom, revision_no FROM po_items_revised WHERE po_id = '$po_id' AND pr_details_id = '$pr->pr_details_id' GROUP BY revision_no") AS $rev){
-                    if($rev->revision_no == 0){
-                         $revised.="Orig.: " . $rev->delivered_quantity . " ". $rev->uom."<br>";
-                    } else {
-                         $revised.="Rev. ". $rev->revision_no.": " . $rev->delivered_quantity . " ". $rev->uom."<br>";
-                         $qty = $this->super_model->select_column_custom_where("po_items","delivered_quantity","po_id='$po_id' AND pr_details_id='$pr->pr_details_id'");
-                         $uom = $this->super_model->select_column_custom_where("po_items","uom","po_id='$po_id' AND pr_details_id='$pr->pr_details_id'");
-                         $current_qty = "Current Qty: ".$qty." ".$uom;
-                    }
-                }
-            }
+        //     /********************** END STATUS ********************/
+        //     $revised='';
+        //     if($revision_no!=0){
+        //         foreach($this->super_model->custom_query("SELECT delivered_quantity, uom, revision_no FROM po_items_revised WHERE po_id = '$po_id' AND pr_details_id = '$pr->pr_details_id' GROUP BY revision_no") AS $rev){
+        //             if($rev->revision_no == 0){
+        //                  $revised.="Orig.: " . $rev->delivered_quantity . " ". $rev->uom."<br>";
+        //             } else {
+        //                  $revised.="Rev. ". $rev->revision_no.": " . $rev->delivered_quantity . " ". $rev->uom."<br>";
+        //                  $qty = $this->super_model->select_column_custom_where("po_items","delivered_quantity","po_id='$po_id' AND pr_details_id='$pr->pr_details_id'");
+        //                  $uom = $this->super_model->select_column_custom_where("po_items","uom","po_id='$po_id' AND pr_details_id='$pr->pr_details_id'");
+        //                  $current_qty = "Current Qty: ".$qty." ".$uom;
+        //             }
+        //         }
+        //     }
 
 
 
-            $pr_id = $pr->pr_id;
+        //     $pr_id = $pr->pr_id;
 
-           // echo $pr->pr_details_id . " = " . $pr->item_no."<br>";
+        //    // echo $pr->pr_details_id . " = " . $pr->item_no."<br>";
 
-            $data['pr'][] = array(
-                'po_offer_id'=>$po_offer_id,
-                'pr_details_id'=>$pr->pr_details_id,
-                'pr_id'=>$pr_id,
-                'date_prepared'=>$pr->date_prepared,
-                'purchase_request'=>$pr->purchase_request,
-                'pr_no'=>$pr->pr_no,
-                'purpose'=>$pr->purpose,
-                'enduse'=>$pr->enduse,
-                'department'=>$pr->department,
-                'requestor'=>$pr->requestor,
-                'grouping_id'=>$pr->grouping_id,
-                'item_description'=>$pr->item_description,
-                'item_no'=>$pr->item_no,
-                'wh_stocks'=>$pr->wh_stocks,
-                'qty'=>$pr->quantity,
-                'revised_qty'=>$revised,
-                'current_qty'=>$current_qty,
-                'uom'=>$pr->uom,
-                'status'=>$status,
-                'status_remarks'=>$status_remarks,
-                'date_needed'=>$pr->date_needed,
-                'unserved_qty'=>$unserved_qty,
-                'unserved_uom'=>$unserved_uom,
-                'remarks'=>$pr->add_remarks,
-                'company'=>$this->super_model->select_column_where('company','company_name','company_id',$pr->company_id),
-                'supplier'=>$this->super_model->select_column_where('vendor_head','vendor_name','vendor_id',$pr->vendor_id),
-                'company_id'=>$pr->company_id,
-                'supplier_id'=>$pr->vendor_id,
-                'date_delivered'=>$pr->date_delivered,
-                'unit_price'=>$pr->unit_price,
-                'qty_delivered'=>$pr->qty_delivered,
-                'cancel_remarks'=>$pr->cancel_remarks,
-                'fulfilled_by'=>$pr->fulfilled_by,
-                'for_recom'=>$pr->for_recom,
-                'recom_qty'=>$pr->recom_qty,
-                'recom_by'=>$this->super_model->select_column_where('users','fullname','user_id',$pr->recom_by),
-                'recom_date_from'=>$pr->recom_date_from,
-                'recom_date_to'=>$pr->recom_date_to,
-                'cancelled'=>$pr->cancelled,
-                'recom_unit_price'=>$recom_unit_price,
-                'ver_date_needed'=>$ver_date_needed,
-                'cancelled_items_po'=>$cancelled_items_po,
-                'on_hold'=>$pr->on_hold,
-                'pr_calendar_id'=>$pr_calendar_id,
-                'estimated_price'=>$estimated_price,
-                'proj_act_id'=>$proj_act_id,
+        //     $data['pr'][] = array(
+        //         'po_offer_id'=>$po_offer_id,
+        //         'pr_details_id'=>$pr->pr_details_id,
+        //         'pr_id'=>$pr_id,
+        //         'date_prepared'=>$pr->date_prepared,
+        //         'purchase_request'=>$pr->purchase_request,
+        //         'pr_no'=>$pr->pr_no,
+        //         'purpose'=>$pr->purpose,
+        //         'enduse'=>$pr->enduse,
+        //         'department'=>$pr->department,
+        //         'requestor'=>$pr->requestor,
+        //         'grouping_id'=>$pr->grouping_id,
+        //         'item_description'=>$pr->item_description,
+        //         'item_no'=>$pr->item_no,
+        //         'wh_stocks'=>$pr->wh_stocks,
+        //         'qty'=>$pr->quantity,
+        //         'revised_qty'=>$revised,
+        //         'current_qty'=>$current_qty,
+        //         'uom'=>$pr->uom,
+        //         'status'=>$status,
+        //         'status_remarks'=>$status_remarks,
+        //         'date_needed'=>$pr->date_needed,
+        //         'unserved_qty'=>$unserved_qty,
+        //         'unserved_uom'=>$unserved_uom,
+        //         'remarks'=>$pr->add_remarks,
+        //         'company'=>$this->super_model->select_column_where('company','company_name','company_id',$pr->company_id),
+        //         'supplier'=>$this->super_model->select_column_where('vendor_head','vendor_name','vendor_id',$pr->vendor_id),
+        //         'company_id'=>$pr->company_id,
+        //         'supplier_id'=>$pr->vendor_id,
+        //         'date_delivered'=>$pr->date_delivered,
+        //         'unit_price'=>$pr->unit_price,
+        //         'qty_delivered'=>$pr->qty_delivered,
+        //         'cancel_remarks'=>$pr->cancel_remarks,
+        //         'fulfilled_by'=>$pr->fulfilled_by,
+        //         'for_recom'=>$pr->for_recom,
+        //         'recom_qty'=>$pr->recom_qty,
+        //         'recom_by'=>$this->super_model->select_column_where('users','fullname','user_id',$pr->recom_by),
+        //         'recom_date_from'=>$pr->recom_date_from,
+        //         'recom_date_to'=>$pr->recom_date_to,
+        //         'cancelled'=>$pr->cancelled,
+        //         'recom_unit_price'=>$recom_unit_price,
+        //         'ver_date_needed'=>$ver_date_needed,
+        //         'cancelled_items_po'=>$cancelled_items_po,
+        //         'on_hold'=>$pr->on_hold,
+        //         'pr_calendar_id'=>$pr_calendar_id,
+        //         'estimated_price'=>$estimated_price,
+        //         'proj_act_id'=>$proj_act_id,
               
                 
-            );
+        //     );
 
-        }
-        //print_r($prs);
+        // }
+        // //print_r($prs);
 
         $this->load->view('template/header');        
         $this->load->view('reports/pr_report',$data);
         $this->load->view('template/footer');
         
     }
+
+    public function pr_report_data(){
+        $controller_name = 'pr_report';   // fixed: segment(2) would be 'po_report_data' here
+
+        // 1. YEAR / MONTH (query string first, URL segments as fallback)
+        $year1  = $this->input->get('year');
+        $month1 = $this->input->get('month');
+        if (empty($year1))  $year1  = $this->uri->segment(3);
+        if (empty($month1)) $month1 = $this->uri->segment(4);
+        $year   = !empty($year1)  ? $year1  : "null";
+        $month  = !empty($month1) ? $month1 : "null";
+
+        $date = ($month != 'null') ? $year."-".$month : $year;
+        $date = $this->db->escape_like_str($date);
+
+        // 2. PAGING
+        $limit  = (int)$this->input->get('limit');
+        $offset = (int)$this->input->get('offset');
+        if ($limit <= 0)  $limit = 20;
+        if ($offset < 0)  $offset = 0;
+
+        $allowed_sort = array(
+            'pr_no', 
+            'date_prepared',
+            'date_needed',
+            'department',
+            'purchase_request',
+            'requestor',
+            'item_description',
+            'purpose',
+            'enduse',
+            'on_hold',
+            'proceed'
+        );
+
+        $sort = in_array($this->input->get('sort', TRUE), $allowed_sort) ? $this->input->get('sort', TRUE) : 'date_prepared';
+        $order  = (strtolower($this->input->get('order', TRUE)) == 'desc') ? 'DESC' : 'ASC';
+
+        // 3. WHERE: period
+        $where = "ph.date_prepared LIKE '%$date%'";
+
+        // 4. WHERE: the table's search box
+        $search = trim($this->input->get('search', TRUE));
+
+        if ($search != '') {
+            $search = trim(str_ireplace('-' . COMPANY, '', $search), '- ');
+            $search = $this->db->escape_like_str($search);
+            $num    = str_replace(',', '', $search);
+
+            $where .= " AND (ph.pr_no LIKE '%$search%'
+                OR ph.purpose LIKE '%$search%'
+                OR ph.enduse LIKE '%$search%'
+                OR ph.requestor LIKE '%$search%'
+                OR ph.date_prepared LIKE '%$search%'
+                OR pd.date_needed LIKE '%$search%'
+                OR ph.purchase_request LIKE '%$search%'
+                OR pd.item_description LIKE '%$search%')";
+        }
+
+        // 5. WHERE: the Filter modal
+        $f_pr   = trim((string)$this->input->get('pr_no', TRUE));          // dropdown sends pr_no
+        $f_from = (string)$this->input->get('date_receive_from', TRUE);
+        $f_to   = (string)$this->input->get('date_receive_to', TRUE);
+        $f_prq  = $this->db->escape_like_str(trim((string)$this->input->get('purchase_request', TRUE)));
+        $f_pur  = $this->db->escape_like_str(trim((string)$this->input->get('purpose', TRUE)));
+        $f_end  = $this->db->escape_like_str(trim((string)$this->input->get('enduse', TRUE)));
+        $f_req  = $this->db->escape_like_str(trim((string)$this->input->get('requestor', TRUE)));
+        $f_des  = $this->db->escape_like_str(trim((string)$this->input->get('description', TRUE)));
+
+        if ($f_pr != '') {
+            $f_pr = $this->db->escape($f_pr);                       // adds the quotes and escapes
+            $where .= " AND ph.pr_no = $f_pr";
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $f_from)) {
+            $where .= " AND ph.date_prepared >= '$f_from'";
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $f_to)) {
+            $where .= " AND ph.date_prepared < DATE_ADD('$f_to', INTERVAL 1 DAY)";
+        }
+        if ($f_prq != '') $where .= " AND ph.purchase_request LIKE '%$f_prq%'";
+        if ($f_pur != '') $where .= " AND ph.purpose LIKE '%$f_pur%'";
+        if ($f_end != '') $where .= " AND ph.enduse LIKE '%$f_end%'";
+        if ($f_req != '') $where .= " AND ph.requestor LIKE '%$f_req%'";
+        if ($f_des != '') $where .= " AND pd.item_description LIKE '%$f_des%'";
+
+        $count = $this->super_model->count_custom_query("SELECT pd.pr_details_id FROM pr_details pd INNER JOIN pr_head ph ON pd.pr_id = ph.pr_id WHERE $where ORDER BY $sort $order");
+        
+        $current_qty = '';
+
+        foreach($this->super_model->custom_query("SELECT pd.*, ph.* FROM pr_details pd INNER JOIN pr_head ph ON pd.pr_id = ph.pr_id WHERE $where ORDER BY $sort $order LIMIT $limit OFFSET $offset") AS $pr){
+
+            // Initialize variables for this PR detail
+            $po_id = 0;
+            $po_offer_id = 0;
+            $cancelled_items_po = 0;
+            $cancelled_head_po = 0;
+
+            $sum_po_qty = 0;
+            $sum_delivered_qty = 0;
+
+            $sum_po_issued_qty = 0;
+            $sum_po_delivered_qty = 0;
+
+            $onhold_by = '';
+            $recom_by = '';
+
+            $ver_date_needed = '';
+            $pr_calendar_id = '';
+            $estimated_price = '';
+            $proj_act_id = '';
+
+            $unserved_qty = 0;
+            $unserved_uom = '';
+
+            $status = '';
+            $status_remarks = '';
+            $revised = '';
+            $current_qty = '';
+
+            // Recommended unit price
+            $recom_unit_price = $this->super_model->select_column_where('aoq_offers','unit_price','pr_details_id',$pr->pr_details_id);
+
+            // Get PO information
+            foreach ($this->super_model->custom_query("SELECT COUNT(pi.po_items_id) AS count_number_po, pi.pr_details_id, pi.aoq_offer_id AS po_offer_id, poh.po_id, pi.po_items_id FROM po_items pi INNER JOIN po_head poh ON poh.po_id = pi.po_id WHERE pi.pr_details_id = $pr->pr_details_id GROUP BY pi.pr_details_id") AS $pi) {
+
+                $po_id = $pi->po_id;
+                $po_offer_id = $pi->po_offer_id;
+
+                if($po_offer_id == 0){
+                    $cancelled_items_po = $this->super_model->select_column_where('po_items','cancel','po_items_id',$pi->po_items_id);
+                } else {
+                    $cancelled_items_po = $this->super_model->select_column_where('po_items','cancel','aoq_offer_id',$pi->po_offer_id);
+                }
+
+                if($pi->count_number_po > 1){
+                    $po_id = $this->super_model->select_column_innerjoin_where("po_id","po_items","po_head","pr_details_id='$pr->pr_details_id' AND cancelled!='1'","po_id");
+                } else {
+                    $po_id = $this->super_model->select_column_row_order_limit2("po_id","po_items","pr_details_id",$pr->pr_details_id,"po_id","DESC","1");
+                }
+            }
+
+            // Get cancelled PO head status
+            if($po_id != 0){
+                $cancelled_head_po = $this->super_model->select_column_where('po_head','cancelled','po_id',$po_id);
+            }
+
+            // Total PO quantities
+            foreach($this->super_model->custom_query("SELECT SUM(pi.quantity) AS total, SUM(pi.delivered_quantity) AS deltotal FROM po_items pi INNER JOIN po_head ph ON pi.po_id = ph.po_id WHERE ph.cancelled = 0 AND pi.pr_details_id = $pr->pr_details_id") AS $s) {
+                $sum_po_qty = $s->total;
+                $sum_delivered_qty = $s->deltotal;
+            }
+
+            // Get users
+            foreach($this->super_model->custom_query("SELECT user_id, fullname FROM users WHERE user_id IN ('$pr->onhold_by', '$pr->recom_by')") AS $u) {
+
+                if ($u->user_id == $pr->onhold_by) {
+                    $onhold_by = $u->fullname;
+                }
+
+                if ($u->user_id == $pr->recom_by) {
+                    $recom_by = $u->fullname;
+                }
+            }
+
+            // PR calendar
+            foreach($this->super_model->custom_query("SELECT pr_calendar_id, ver_date_needed, estimated_price, proj_act_id FROM pr_calendar WHERE pr_details_id = '$pr->pr_details_id' LIMIT 1") AS $cal) {
+
+                $ver_date_needed = $cal->ver_date_needed;
+                $pr_calendar_id = $cal->pr_calendar_id;
+                $estimated_price = $cal->estimated_price;
+                $proj_act_id = $cal->proj_act_id;
+            }
+
+            // PO issued and delivered quantities
+            foreach($this->super_model->custom_query("SELECT SUM(pi.delivered_quantity) AS issued_total, SUM(pi.quantity) AS delivered_total FROM po_items pi INNER JOIN po_head ph ON ph.po_id = pi.po_id WHERE ph.cancelled = '0' AND pi.pr_details_id = '$pr->pr_details_id'") AS $sum) {
+
+                $sum_po_issued_qty = $sum->issued_total;
+                $sum_po_delivered_qty = $sum->delivered_total;
+            }
+
+            // PR item status
+            $stat = $this->pr_item_status($pr->pr_details_id,$controller_name,$po_id);
+
+            $status = $stat['status'];
+            $status_remarks = $stat['remarks'];
+
+            // PO revisions
+            if($po_id != 0){
+
+                $revision_no = $this->super_model->select_column_where("po_head","revision_no","po_id",$po_id);
+
+                if($revision_no != 0){
+
+                    foreach($this->super_model->custom_query("SELECT delivered_quantity, uom, revision_no FROM po_items_revised WHERE po_id = '$po_id' AND pr_details_id = '$pr->pr_details_id' GROUP BY revision_no") AS $rev){
+
+                        if($rev->revision_no == 0){
+
+                            $revised .= "Orig.: " . $rev->delivered_quantity . " " . $rev->uom . "<br>";
+
+                        } else {
+
+                            $revised .= "Rev. " . $rev->revision_no . ": " . $rev->delivered_quantity . " " . $rev->uom . "<br>";
+
+                            $qty = $this->super_model->select_column_custom_where("po_items","delivered_quantity","po_id='$po_id' AND pr_details_id='$pr->pr_details_id'");
+
+                            $uom = $this->super_model->select_column_custom_where("po_items","uom","po_id='$po_id' AND pr_details_id='$pr->pr_details_id'");
+
+                            $current_qty = "Current Qty: " . $qty . " " . $uom;
+                        }
+                    }
+                }
+            }
+
+            $pr_id = $pr->pr_id;
+
+            // Store PR data
+            $data['pr'][] = array(
+                'po_offer_id' => $po_offer_id,
+                'pr_details_id' => $pr->pr_details_id,
+                'pr_id' => $pr_id,
+                'date_prepared' => date('F j,Y', strtotime($pr->date_prepared)),
+                'purchase_request' => $pr->purchase_request,
+                'pr_no' => $pr->pr_no. "-" . COMPANY,
+                'purpose' => $pr->purpose,
+                'enduse' => $pr->enduse,
+                'department' => $pr->department,
+                'requestor' => $pr->requestor,
+                'grouping_id' => $pr->grouping_id,
+                'item_description' => $pr->item_description,
+                'item_no' => $pr->item_no,
+                'wh_stocks' => $pr->wh_stocks,
+                'qty' => $pr->quantity,
+                'revised_qty' => $revised,
+                'current_qty' => $current_qty,
+                'uom' => $pr->uom,
+                'status' => $status,
+                'status_remarks' => $status_remarks,
+                'date_needed' => $pr->date_needed,
+                'unserved_qty' => $unserved_qty,
+                'unserved_uom' => $unserved_uom,
+                'remarks' => $pr->add_remarks,
+                'company' => $this->super_model->select_column_where('company', 'company_name', 'company_id', $pr->company_id),
+                'supplier' => $this->super_model->select_column_where('vendor_head', 'vendor_name', 'vendor_id', $pr->vendor_id),
+                'company_id' => $pr->company_id,
+                'supplier_id' => $pr->vendor_id,
+                'date_delivered' => $pr->date_delivered,
+                'unit_price' => $pr->unit_price,
+                'qty_delivered' => $pr->qty_delivered,
+                'cancel_remarks' => $pr->cancel_remarks,
+                'fulfilled_by' => $pr->fulfilled_by,
+                'for_recom' => $pr->for_recom,
+                'recom_qty' => $pr->recom_qty,
+                'recom_by' => $recom_by,
+                'recom_date_from' => $pr->recom_date_from,
+                'recom_date_to' => $pr->recom_date_to,
+                'cancelled' => $pr->cancelled,
+                'recom_unit_price' => $recom_unit_price,
+                'ver_date_needed' => $ver_date_needed,
+                'cancelled_items_po' => $cancelled_items_po,
+                'on_hold' => $pr->on_hold,
+                'pr_calendar_id' => $pr_calendar_id,
+                'estimated_price' => $estimated_price,
+                'proj_act_id' => $proj_act_id
+            );
+        }
+
+        header('Content-Type: application/json');
+        echo json_encode(array(
+            'total' => $count,
+            'rows'  => $data['pr']
+        ));
+    }
+
 
 
     public function pr_item_status($pr_details_id,$controller_name,$po_id){
@@ -1840,7 +2113,7 @@ class Reports extends CI_Controller {
              $data['date']=$date;
         // }*/
         // $po_date = date('Y-m', strtotime($date));
-        $data['pr_no1']=$this->super_model->custom_query("SELECT * FROM pr_head prh INNER JOIN po_pr pp ON prh.pr_id = pp.pr_id INNER JOIN po_head poh ON poh.po_id = pp.po_id WHERE poh.cancelled = 0 AND prh.cancelled = 0 AND poh.po_date LIKE '%2025%';");
+        $data['pr_no1']=$this->super_model->custom_query("SELECT * FROM pr_head prh INNER JOIN po_pr pp ON prh.pr_id = pp.pr_id INNER JOIN po_head poh ON poh.po_id = pp.po_id WHERE poh.cancelled = 0 AND prh.cancelled = 0 AND poh.po_date LIKE '%$date%';");
         // $data['employees']=$this->super_model->select_all_order_by('employees',"employee_name",'ASC');
         $data['vendors']=$this->super_model->select_all_order_by('vendor_head',"vendor_name",'ASC');
         // $data['items']=$this->super_model->select_all_order_by('item',"item_name",'ASC');

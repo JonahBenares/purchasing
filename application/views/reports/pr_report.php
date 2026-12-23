@@ -5,6 +5,21 @@
         tr td{
             white-space: nowrap!important;
             padding-right: 5px!important;
+        }
+
+        .fixed-table-loading { display: none !important; }
+        .fixed-table-toolbar .search input {
+            width: 310px;
+            height: 38px;
+            padding: 6px 16px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            box-shadow: none;
+        }
+        .fixed-table-toolbar .search input:focus {
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 .2rem rgba(74,144,226,.25);
+            outline: none;
         }    
     </style>
     <script type="text/javascript">
@@ -134,7 +149,7 @@
                         <a class="close" data-dismiss="modal" href="#"><i class="fa fa-close"></i></a>
                     </div>
                 </div>
-                <form method="POST" action = "<?php echo base_url();?>reports/search_pr/<?php echo $year;?>/<?php echo $month;?>">
+                <form id="filterForm" method="POST" action="<?php echo base_url();?>reports/search_pr/<?php echo $year;?>/<?php echo $month;?>">
                     <div class="modal-body-lowpad">                        
                         <!--<div class="form-group">
                             <p class="m-b-0">Date Received/Email:</p>
@@ -184,6 +199,8 @@
                         <input type="hidden" name="year" value = "<?php echo $year; ?>">                   
                         <center>                           
                             <input type = "submit" class="btn btn-custon-three btn-primary btn-block" value = "Proceed">
+                            <button type="button" id="resetFilters" class="btn btn-custon-three btn-default btn-block">Clear</button>
+
                             <!-- <a href="<?php echo base_url(); ?>index.php/pr/purchase_request">Proceed</a> -->
                         </center>
                     </div>
@@ -207,24 +224,12 @@
                                     <div class="sparkline8-outline-icon">
                                         <button type="button" class="btn btn-sm btn-warning btn-custon-three" data-toggle="modal" data-target="#legend">Legend</button>
                                         <input type="submit" class="btn btn-success btn-custon-three" name="submit" value="Change Status">
-                                        <?php if(!empty($filt)){ ?>
-                                            <!--<a href="<?php echo base_url(); ?>reports/export_pr/<?php echo $year; ?>/<?php echo $month; ?>/<?php echo $date_receive; ?>/<?php echo $purpose1; ?>/<?php echo $enduse1; ?>/<?php echo $pr_no1; ?>/<?php echo $requestor; ?>/<?php echo $description; ?>/<?php echo $purchase_request; ?>" class="btn btn-custon-three btn-info"> 
-                                                <span class="fa fa-upload"></span> Export to Excel
-                                            </a>-->
-                                            <a href="<?php echo base_url(); ?>reports/export_pr/<?php echo $year; ?>/<?php echo $month; ?>/<?php echo $date_receive_from; ?>/<?php echo $date_receive_to; ?>/<?php echo $purpose1; ?>/<?php echo $enduse1; ?>/<?php echo $pr_no1; ?>/<?php echo $requestor; ?>/<?php echo $description; ?>/<?php echo $purchase_request; ?>" class="btn btn-custon-three btn-info"> 
-                                                <span class="fa fa-upload"></span> Export to Excel
-                                            </a>
-                                            <a href="<?php echo base_url(); ?>reports/export_pr_summary/<?php echo $year; ?>/<?php echo $month; ?>/<?php echo $date_receive_from; ?>/<?php echo $date_receive_to; ?>/<?php echo $purpose1; ?>/<?php echo $enduse1; ?>/<?php echo $pr_no1; ?>/<?php echo $requestor; ?>/<?php echo $description; ?>/<?php echo $purchase_request; ?>" class="btn btn-custon-three btn-info"> 
-                                                <span class="fa fa-upload"></span> Calapan Export to Excel
-                                            </a>
-                                        <?php } else { ?>
-                                            <a href="<?php echo base_url(); ?>reports/export_pr/<?php echo $year; ?>/<?php echo $month; ?>" class="btn btn-custon-three btn-info"> 
-                                                <span class="fa fa-upload"></span> Export to Excel
-                                            </a>
-                                            <a href="<?php echo base_url(); ?>reports/export_pr_summary/<?php echo $year; ?>/<?php echo $month; ?>" class="btn btn-custon-three btn-info"> 
-                                                <span class="fa fa-upload"></span> Calapan Export to Excel
-                                            </a>
-                                        <?php } ?>
+                                        <a id="exportLink" href="<?php echo base_url(); ?>reports/export_pr/<?php echo $year; ?>/<?php echo $month; ?>" class="btn btn-custon-three btn-info">
+                                            <span class="fa fa-upload"></span> Export to Excel
+                                        </a>
+                                        <a id="exportSummaryLink" href="<?php echo base_url(); ?>reports/export_pr_summary/<?php echo $year; ?>/<?php echo $month; ?>" class="btn btn-custon-three btn-info">
+                                            <span class="fa fa-upload"></span> Calapan Export to Excel
+                                        </a>
                                         <a type='button' class="btn btn-custon-three btn-success"  data-toggle="modal" data-target="#filter_pr"> 
                                             <span class="fa fa-filter p-l-0"></span> Filter
                                         </a>
@@ -236,36 +241,37 @@
                             <?php } ?>         
                             <div class="sparkline8-graph" >
                                 <div class="datatable-dashv1-list custom-datatable-overright" style="overflow-x: scroll;">
-                                    <table id="table" data-toggle="table" data-pagination="true" data-search="true" data-show-columns="true" data-show-pagination-switch="true" data-show-refresh="true" data-key-events="true" data-show-toggle="true" data-resizable="true" data-cookie="true" data-cookie-id-table="saveId" data-show-export="true" data-click-to-select="true" data-toolbar="#toolbar">
+                                    <table id="table" data-toggle="table" data-pagination="true" data-url="<?php echo base_url(); ?>reports/pr_report_data/<?php echo $year; ?>/<?php echo $month; ?>" data-side-pagination="server" data-search="true" data-search="true" data-toolbar="#toolbar" data-row-style="rowStyle" data-pagination-v-align="both" data-smart-display="false" data-page-size="20" 
+                                        data-page-list="[20,50,100]" data-escape="false" data-query-params="queryParams">
                                         <thead>                                       
                                             <tr>
-                                                <th>On-hold</th>
-                                                <th>Proceed</th>
-                                                <th>Date Received/ Emailed</th>
-                                                <th>Purchase Request</th>
-                                                <th>Purpose</th>
-                                                <th>Enduse</th>
-                                                <th>PR No.</th>
-                                                <th>Requestor</th>
-                                                <th>WH Stocks</th>
-                                                <th>Item No.</th>
-                                                <th>Qty</th>
-                                                <th>Revised Qty</th>
-                                                <th>UOM</th>
-                                                <th>Grouping</th>
-                                                <th>Description</th>
-                                                <th>Status Remarks</th>
-                                                <th>Status</th>
-                                                <th>Date Needed</th>
-                                                <th>Remarks</th>
-                                                <th>Cancel Remarks</th>
+                                                <th data-field="on_hold" data-formatter="onholdFormatter">On-hold</th>
+                                                <th data-field="pr_details_id" data-formatter="proceedFormatter">Proceed</th>
+                                                <th data-field="date_prepared">Date Received/ Emailed</th>
+                                                <th data-field="purchase_request">Purchase Request</th>
+                                                <th data-field="purpose">Purpose</th>
+                                                <th data-field="enduse">Enduse</th>
+                                                <th data-field="pr_no">PR No.</th>
+                                                <th data-field="requestor">Requestor</th>
+                                                <th data-field="wh_stocks">WH Stocks</th>
+                                                <th data-field="item_no">Item No.</th>
+                                                <th data-field="qty">Qty</th>
+                                                <th data-field="revised_qty">Revised Qty</th>
+                                                <th data-field="uom">UOM</th>
+                                                <th data-field="grouping_id">Grouping</th>
+                                                <th data-field="item_description" data-formatter="itemFormatter">Description</th>
+                                                <th data-field="status_remarks">Status Remarks</th>
+                                                <th data-field="status">Status</th>
+                                                <th data-field="date_needed">Date Needed</th>
+                                                <th data-field="remarks">Remarks</th>
+                                                <th data-field="cancel_remarks">Cancel Remarks</th>
                                                 <th>End User's Comments</th>    
-                                                <th align="center" width="15%"><center><span class="fa fa-bars"></span></center></th>										
+                                                <th data-field="pr_details_id" data-align="center" data-width="15%" data-formatter="actionFormatter"><center><span class="fa fa-bars"></span></center></th>										
                                             </tr>
                                            
                                         </thead>
                                         
-                                        <tbody>    
+                                        <!-- <tbody>    
                                         <?php if(!empty($pr)){ $x=1; foreach($pr AS $p) { 
                                             $po_issue=$CI->like($p['status'], "PO Issued");
                                             $delivered_by=$CI->like($p['status'], "Delivered by");
@@ -344,7 +350,7 @@
                                                 </td>
                                             </tr>    
                                         <?php $x++; } } ?> 
-                                        <!-- <tr class="orange">
+                                         <tr class="orange">
                                             <td colspan="22"><br></td>
                                         </tr>   
                                         <tr class="green">
@@ -361,8 +367,8 @@
                                         </tr>
                                         <tr class="purple">
                                             <td colspan="22"><br></td>
-                                        </tr> -->
-                                        </tbody>
+                                        </tr> 
+                                        </tbody> -->
                                     </table>
                                 </div>                           
                             </div>
@@ -665,21 +671,182 @@
     
 
 
-    <script type="text/javascript">
-        function goBack() {
-            window.history.back();
-        }
+<script type="text/javascript">
+    function goBack() {
+        window.history.back();
+    }
 
-        function hidecheck(count) {
-             if(document.getElementById('proceed'+count).checked){
-                $('#onhold'+count).attr('disabled','disabled');
-             }else{
-                $('#onhold'+count).removeAttr('disabled');
-             }
-        }
+    function hidecheck(count) {
+         if(document.getElementById('proceed'+count).checked){
+            $('#onhold'+count).attr('disabled','disabled');
+         }else{
+            $('#onhold'+count).removeAttr('disabled');
+         }
+    }
 
-        $('.select2').select2();
-    </script>
-
+    $('.select2').select2();
     
-    <!-- Data table area End-->
+    // <!-- Data table area End -->
+
+    var baseUrl = "<?php echo base_url(); ?>";
+    var filters = {};
+
+    // sent with every table request (page, sort, search, refresh)
+    function queryParams(params) {
+        return $.extend(params, filters);
+    }
+
+    // segment order taken from your old export links
+    var exportKeys = ['date_receive_from','date_receive_to','purpose','enduse','pr_no','requestor','description','purchase_request'];
+
+    function exportUrl(page) {
+        var url = baseUrl + 'reports/' + page + '/' + year + '/' + month;
+        if ($.isEmptyObject(filters)) return url;
+        $.each(exportKeys, function (i, k) {
+            url += '/' + (filters[k] ? encodeURIComponent(filters[k]) : 'null');
+        });
+        return url;
+    }
+
+    function refreshExportLinks() {
+        $('#exportLink').attr('href', exportUrl('export_pr'));
+        $('#exportSummaryLink').attr('href', exportUrl('export_pr_summary'));
+    }
+
+    $(document).on('submit', '#filterForm', function (e) {
+        e.preventDefault();
+        filters = {};
+        $.each($(this).serializeArray(), function (i, f) {
+            if (f.value !== '' && f.name !== 'month' && f.name !== 'year') {
+                filters[f.name] = f.value;
+            }
+        });
+        refreshExportLinks();
+        $('#table').bootstrapTable('refresh', {pageNumber: 1});
+        $('#filter_pr').modal('hide');
+    });
+
+    $(document).on('click', '#resetFilters', function () {
+        filters = {};
+        $('#filterForm')[0].reset();
+        $('#filterForm .selectpicker').selectpicker('refresh');
+        refreshExportLinks();
+        $('#table').bootstrapTable('refresh', {pageNumber: 1});
+        $('#filter_pr').modal('hide');
+    });
+
+    var year  = "<?php echo $year; ?>";
+    var month = "<?php echo $month; ?>";
+
+    function canChange(row) {
+        return row.status != 'Fully Delivered' && row.status != 'Cancelled';
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // 1st cell: On Hold checkbox
+    function onholdFormatter(value, row, index) {
+        if (!canChange(row)) return '';
+
+        var id      = esc(row.pr_details_id);
+        var checked = String(row.on_hold).indexOf('1') !== -1 ? ' checked' : '';
+
+        if (row.on_hold == 0) {
+            return '<input type="checkbox" name="onhold[]" id="onhold' + index + '" value="' + id + '" class="form-control" style="width: 50%"' + checked + ' onclick="hidecheck(' + index + ');">';
+        } else if (row.on_hold == 1) {
+            return '<input type="checkbox" name="onhold[]" id="onhold' + index + '" value="' + id + '" class="form-control" style="width: 50%; pointer-events: none"' + checked + ' onclick="hidecheck(' + index + ');">';
+        }
+        return '';
+    }
+
+    // 2nd cell: Proceed checkbox
+    function proceedFormatter(value, row, index) {
+        if (!canChange(row) || row.on_hold != 1) return '';
+
+        var id      = esc(row.pr_details_id);
+        var checked = String(row.on_hold).indexOf('0') !== -1 ? ' checked' : '';
+
+        return '<input type="checkbox" name="proceed[]" id="proceed' + index + '" value="' + id + '" class="form-control" style="width: 50%"' + checked + ' onclick="hidecheck(' + index + ');">';
+    }
+
+    function itemFormatter(value, row, index) {
+        var html = esc(row.item_description);
+
+        if (row.unserved_qty != 0) {
+            html += " - <span style='color:red; font-size:11px'>UNSERVED " + esc(row.unserved_qty) + " " + esc(row.unserved_uom) + "</span>";
+        }
+
+        return html;
+    }
+
+    function actionFormatter(value, row, index) {
+        var id     = esc(row.pr_details_id);
+        var offer  = esc(row.po_offer_id);
+        var rem    = esc(row.remarks);
+        var status = esc(row.status);
+        var prid   = esc(row.pr_id);
+
+        // data attributes every button shares
+        var base = ' data-toggle="modal" data-id="' + id + '" data-year="' + year + '" data-offerid="' + offer + '" data-month="' + month + '" data-remarks="' + rem + '" data-status="' + status + '" data-prid="' + prid + '"';
+
+        var open = (row.status != 'Fully Delivered' && row.status != 'Cancelled' && row.status != 'Partially Delivered / Cancelled');
+        var html = '<center>';
+
+        // calendar
+        if (open) {
+            html += '<button type="button" class="btn btn-primary btn-xs calendar" data-target="#calendar" title="Calendar"' + base
+                  + ' data-verify="' + esc(row.ver_date_needed) + '" data-prcalendar="' + esc(row.pr_calendar_id) + '" data-proj="' + esc(row.proj_act_id) + '" data-estimated="' + esc(row.estimated_price) + '">'
+                  +     '<span class="fa fa-calendar"></span>'
+                  + '</button> ';
+        }
+
+        // recom + fulfilled by sister company
+        if (row.on_hold == 0 && open) {
+            html += '<button type="button" class="btn btn-primary btn-xs on_recom" data-target="#on_recom" title="Recom"' + base
+                  + ' data-price="' + esc(row.recom_unit_price) + '">'
+                  +     '<span class="fa fa-list-ul"></span>'
+                  + '</button> '
+                  + '<button type="button" class="btn btn-primary btn-xs fulfilled" data-target="#fulfilled" title="Fulfilled by Sister Company"' + base
+                  + ' data-datedel="' + esc(row.date_delivered) + '" data-vendorid="' + esc(row.supplier_id) + '" data-companyid="' + esc(row.company_id) + '" data-unitp="' + esc(row.unit_price) + '" data-qtydel="' + esc(row.qty_delivered) + '">'
+                  +     '<span class="fa fa-truck"></span>'
+                  + '</button> ';
+        }
+
+        // add remarks
+        html += '<button type="button" class="btn btn-primary btn-xs addremarks" data-target="#addremarks" title="Add Remarks"' + base + '>'
+              +     '<span class="fa fa-plus"></span>'
+              + '</button>';
+
+        return html + '</center>';
+    }
+
+    function rowStyle(row, index) {
+        var status = String(row.status || '').trim();
+        var cls = '';
+
+        if (status === 'Fully Delivered') {
+            cls = 'green';
+        } else if (status === 'Partially Delivered') {
+            cls = 'yellow';
+        } else if (status === 'Cancelled') {
+            cls = 'cd';
+        } else if (status === 'Partially Delivered / Cancelled') {
+            cls = 'cd';
+        } else if (status === 'For Recom') {
+            cls = 'orange';
+        } else if (status === 'On-Hold') {
+            cls = 'blue';
+        } else if (status.indexOf('PO Issued') !== -1) {
+            cls = 'peach';
+        } else if (status.indexOf('Delivered by') !== -1) {
+            cls = 'purple';
+        }
+
+        return { classes: cls };
+    }
+
+    </script>
